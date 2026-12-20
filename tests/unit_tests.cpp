@@ -64,7 +64,7 @@ static std::vector<std::uint8_t> make_dex_header(std::uint32_t file_size) {
     header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\n';
     header[4]='0'; header[5]='3'; header[6]='5'; header[7]=0;
     put32(header,32,file_size); put32(header,36,112); put32(header,40,0x12345678);
-    put32(header,52,112); put32(header,112,2);
+    put32(header,52,112); put32(header,104,28); put32(header,108,112); put32(header,112,2);
     put16(header,116,0); put32(header,120,1); put32(header,124,0);
     put16(header,128,0x1000); put32(header,132,1); put32(header,136,112);
     return header;
@@ -110,7 +110,7 @@ int main() {
     assert(valid.sections_valid);
 
     header = make_dex_header(160);
-    put32(header, 56, 1); put32(header, 60, 112); put32(header, 52, 116); rebuild_map(header,116);
+    put32(header, 56, 1); put32(header, 60, 112); put32(header, 52, 116); put32(header,104,44); put32(header,108,116); rebuild_map(header,116);
     const auto valid_table = dex.inspect_header(header, 160);
     assert(valid_table.header_valid && valid_table.sections_valid);
     assert(valid_table.string_count == 1);
@@ -120,9 +120,9 @@ int main() {
     assert(unaligned_table.header_valid && !unaligned_table.sections_valid);
 
     header = make_dex_header(160);
-    put32(header, 104, 16); put32(header, 108, 144);
+    put32(header, 104, 48); put32(header, 108, 112);
     assert(dex.inspect_header(header, 160).sections_valid);
-    put32(header, 108, 145);
+    put32(header, 108, 113);
     assert(!dex.inspect_header(header, 160).sections_valid);
 
     header = make_dex_header(180);
