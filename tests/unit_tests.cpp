@@ -232,6 +232,11 @@ int main() {
     cross_chunk_string[8 + pool_size - 1] = 0x80;
     assert(!parser.parse(cross_chunk_string).parsed);
 
+    auto unterminated_string = make_manifest();
+    const auto first_string = static_cast<std::size_t>(8 + strings_start + 2 + 8);
+    unterminated_string[first_string] = 'X'; // Replace the required UTF-8 NUL terminator.
+    assert(!parser.parse(unterminated_string).parsed);
+
     std::mt19937 rng(0xA57A2026u);
     for (int sample = 0; sample < 2000; ++sample) {
         const std::size_t length = static_cast<std::size_t>(rng() % 512);

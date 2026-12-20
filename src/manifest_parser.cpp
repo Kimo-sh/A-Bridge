@@ -37,7 +37,8 @@ std::string utf8_string(const std::vector<std::uint8_t>& b, std::size_t p, std::
         const auto byte_length = length8(b, utf16_length.second, end);
         if (!byte_length.second) return {};
         p = byte_length.second;
-        if (!range_ok(p, byte_length.first, end)) return {};
+        if (!range_ok(p, static_cast<std::size_t>(byte_length.first) + 1, end) ||
+            b[p + byte_length.first] != 0) return {};
         return std::string(reinterpret_cast<const char*>(b.data() + p), byte_length.first);
     }
     if (!range_ok(p, 2, end)) return {};
@@ -46,7 +47,8 @@ std::string utf8_string(const std::vector<std::uint8_t>& b, std::size_t p, std::
         if (!range_ok(p, 2, end)) return {};
         count = ((count & 0x7fff) << 16) | u16(b, p); p += 2;
     }
-    if (count > (end - p) / 2) return {};
+    if (count >= (end - p) / 2) return {};
+    if (u16(b, p + static_cast<std::size_t>(count) * 2) != 0) return {};
     std::string out;
     auto append_utf8 = [&out](std::uint32_t cp) {
         if (cp < 0x80) out.push_back(static_cast<char>(cp));
