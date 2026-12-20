@@ -4,8 +4,8 @@ This table describes intended targets, not currently verified runtime support.
 
 | Dimension | Target | Current status |
 |---|---|---|
-| Windows host | Windows 10/11 x64 | Build target; CI result pending |
-| Windows host | Windows 10/11 ARM64 | Build target; CI result pending |
+| Windows host | Windows 10/11 x64 | Build target; CI result not yet verified |
+| Windows host | Windows 10/11 ARM64 | Build target; CI result not yet verified |
 | APK guest ABI | arm64-v8a | Detected in APK metadata only |
 | APK guest ABI | armeabi-v7a | Detected in APK metadata only |
 | APK guest ABI | x86_64 | Detected in APK metadata only |
