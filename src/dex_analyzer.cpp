@@ -67,14 +67,14 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
    for(std::uint32_t i=0;i<count;++i){
     std::size_t p=static_cast<std::size_t>(mo+4+static_cast<std::uint64_t>(i)*12);
     auto type=r16(b,p),unused=r16(b,p+2); auto n=r32(b,p+4),off=r32(b,p+8);
-    if(unused||!n||off<minoff||off>=limit||off%4|| (i&&off<=prev)||!types.insert(type).second){mapok=false;break;}
+    if(unused||!n||(type==0?off!=base:(off<minoff||off>=limit))||off%4|| (i&&off<=prev)||!types.insert(type).second){mapok=false;break;}
     prev=off;
     if(type==0) hasheader=n==1&&off==base;
     if(type==0x1000) hasmap=n==1&&off==mo;
     for(std::size_t j=0;j<tables.size();++j) if(type==tables[j].type)
       has[j]=n==r32(b,tables[j].size_pos)&&off==r32(b,tables[j].off_pos);
     std::uint32_t width=0;
-    switch(type){case 0:width=112;break;case 1:case 2:width=4;break;case 3:width=12;break;
+    switch(type){case 0:width=hs;break;case 1:case 2:width=4;break;case 3:width=12;break;
      case 4:case 5:width=8;break;case 6:width=32;break;case 7:width=4;break;case 8:width=8;break;default:break;}
     if(width&&static_cast<std::uint64_t>(n)*width>limit-off){mapok=false;break;}
    }
