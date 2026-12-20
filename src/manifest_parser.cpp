@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <sstream>
+#include <iomanip>
 #include <utility>
 
 namespace abridge {
@@ -81,7 +83,7 @@ std::string value_text(std::uint8_t type, std::uint32_t data, const std::vector<
     if(raw != 0xffffffffu && raw < strings.size()) return strings[raw];
     if(type==kTypeString && data<strings.size()) return strings[data];
     if(type==kTypeIntDec) return std::to_string(data);
-    if(type==kTypeIntHex) return "0x"+std::to_string(data);
+    if(type==kTypeIntHex) { std::ostringstream stream; stream << "0x" << std::hex << data; return stream.str(); }
     return {};
 }
 }
