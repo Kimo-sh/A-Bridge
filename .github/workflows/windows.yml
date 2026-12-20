@@ -26,3 +26,33 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package Windows x64 binaries
+        if: success()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build/Release/wizky.exe dist/
+          Copy-Item build/Release/wizky_manager.exe dist/
+          Copy-Item build/Release/*.dll dist/ -ErrorAction SilentlyContinue
+          @"
+          Wizky experimental Windows x64 build
+
+          Requirements:
+          - Windows 10/11 x64
+          - Android SDK with Emulator and Platform-Tools (ADB)
+          - A configured Android Virtual Device (AVD)
+
+          Run wizky.exe --host-info to inspect host capabilities.
+          Run wizky_manager.exe to open the graphical app manager.
+          This build controls an external Android Emulator through ADB.
+          It is not a native Android runtime and does not guarantee every APK will work.
+          "@ | Set-Content dist/README.txt -Encoding UTF8
+          Compress-Archive -Path dist/* -DestinationPath Wizky-Windows-x64.zip -Force
+      - name: Upload Windows x64 package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wizky-Windows-x64
+          path: Wizky-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
