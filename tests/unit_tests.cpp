@@ -1,5 +1,6 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
+#include "abridge/adb_guest_runtime.h"
 #include "abridge/android_emulator_discovery.h"
 #include "abridge/android_emulator_launcher.h"
 #include "abridge/dex_analyzer.h"
@@ -158,6 +159,10 @@ int main() {
     assert(guest.install_apk("").code == "invalid_argument");
     assert(guest.launch_app("").code == "invalid_argument");
     assert(std::string(abridge::to_string(guest_info.state)) == "unavailable");
+
+    abridge::AdbGuestRuntimeBackend adb_backend;
+    assert(adb_backend.install_apk("").code == "invalid_argument");
+    assert(adb_backend.launch_app("not a package").code == "invalid_package");
 
     // Launcher rejects malformed AVD names before any process can be created.
     assert(!abridge::start_android_emulator("").boot_completed);

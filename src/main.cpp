@@ -1,5 +1,6 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
+#include "abridge/adb_guest_runtime.h"
 #include "abridge/android_emulator_discovery.h"
 #include "abridge/android_emulator_launcher.h"
 #include <iostream>
@@ -126,8 +127,22 @@ int print_emulator_start(const std::string& avd_name) {
               << result.detail << '\n';
     return result.boot_completed ? 0 : 1;
 }
+int print_runtime_action(const std::string& action,const std::string& argument = {}) {
+    abridge::AdbGuestRuntimeBackend backend(action=="start"?argument:std::string{});
+    abridge::RuntimeResult result;
+    if(action=="start") result=backend.start();
+    else if(action=="stop") result=backend.stop();
+    else if(action=="install") result=backend.install_apk(argument);
+    else if(action=="launch") result=backend.launch_app(argument);
+    else { std::cerr << "Unknown runtime action.\\n"; return 2; }
+    std::cout << "Wizky runtime " << action << "\\n"
+              << "Success: " << (result.success?"yes":"no") << '\\n'
+              << "Code: " << result.code << '\\n'
+              << result.message << '\\n';
+    return result.success?0:1;
+}
 int print_runtime_info(bool json) {
-    const abridge::UnavailableGuestRuntimeBackend backend;
+    const abridge::AdbGuestRuntimeBackend backend;
     const auto info = backend.query();
     if (json) {
         std::cout << "{\n  \"backend\": \"" << json_escape(info.backend_name)
@@ -150,6 +165,15 @@ int print_runtime_info(bool json) {
     return 0;
 }
 int main(int argc,char* argv[]) {
+    if(argc==3 && std::string(argv[1])=="--runtime-start") return print_runtime_action("start",argv[2]);
+    if(argc==2 && std::string(argv[1])=="--runtime-stop") return print_runtime_action("stop");
+    if(argc==3 && std::string(argv[1])=="--install-apk") return print_runtime_action("install",argv[2]);
+    if(argc==3 && std::string(argv[1])=="--launch-app") return print_runtime_action("launch",argv[2]);
+    if(argc>=2 && (std::string(argv[1])=="--runtime-start" || std::string(argv[1])=="--runtime-stop" ||
+       std::string(argv[1])=="--install-apk" || std::string(argv[1])=="--launch-app")) {
+        std::cerr << "Usage: wizky --runtime-start <avd-name> | --runtime-stop | --install-apk <path> | --launch-app <package>\\n";
+        return 2;
+    }
     if (argc == 3 && std::string(argv[1]) == "--emulator-start")
         return print_emulator_start(argv[2]);
     if (argc >= 2 && std::string(argv[1]) == "--emulator-start") {

@@ -12,6 +12,7 @@ add_library(abridge_core
     src/manifest_parser.cpp
     src/dex_analyzer.cpp
     src/guest_runtime.cpp
+    src/adb_guest_runtime.cpp
     src/android_emulator_discovery.cpp
     src/android_emulator_launcher.cpp
 )
