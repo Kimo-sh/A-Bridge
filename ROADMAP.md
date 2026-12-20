@@ -24,7 +24,7 @@ This roadmap distinguishes source code from verified behavior. A checkbox is not
 ## Phase 2 — Static analysis
 - [ ] Validate DEX section offsets and table bounds.
 - [ ] Inspect class, method, string, and type identifiers safely.
-- [ ] Produce stable JSON reports.
+- [x] Add an initial machine-readable JSON inspection report.\n- [ ] Stabilize the JSON schema and add compatibility/versioning tests.
 - [ ] Add APK signing-certificate metadata inspection.
 - [ ] Detect native dependencies and package feature requirements.
 
