@@ -195,7 +195,12 @@ AndroidEmulatorLaunchResult start_android_emulator(const std::string& avd_name) 
     const auto current = run_capture(sdk.adb_executable, {"devices"}, 10000);
     std::string serial = current.launched && current.exit_code == 0
         ? find_emulator_serial(current.output) : std::string{};
-    if (serial.empty()) {
+    if (!serial.empty()) {
+        result.serial = serial;
+        result.detail = "An Android emulator is already connected. Close it before starting the requested AVD, to avoid controlling the wrong guest.";
+        return result;
+    }
+    {
         const auto avd_wide = widen(avd_name);
         if (avd_wide.empty()) {
             result.detail = "AVD name must be valid UTF-8.";
@@ -228,8 +233,10 @@ AndroidEmulatorLaunchResult start_android_emulator(const std::string& avd_name) 
             if (!serial.empty()) {
                 const auto boot = run_capture(sdk.adb_executable,
                     {"-s", serial, "shell", "getprop", "sys.boot_completed"}, 10000);
-                if (boot.launched && boot.exit_code == 0 &&
-                    boot.output.find('1') != std::string::npos) {
+                auto boot_value = boot.output;
+                boot_value.erase(std::remove_if(boot_value.begin(), boot_value.end(),
+                    [](unsigned char c) { return std::isspace(c) != 0; }), boot_value.end());
+                if (boot.launched && boot.exit_code == 0 && boot_value == "1") {
                     result.boot_completed = true;
                     result.serial = serial;
                     result.detail = "Android guest boot completed and ADB control channel is responsive.";
