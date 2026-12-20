@@ -30,22 +30,50 @@ std::pair<std::uint32_t,std::size_t> length8(const std::vector<std::uint8_t>& b,
 }
 std::string utf8_string(const std::vector<std::uint8_t>& b, std::size_t p, std::size_t end, bool utf8) {
     if (utf8) {
-        auto first=length8(b,p); if(!first.second) return {};
-        auto second=length8(b,first.second); if(!second.second) return {};
-        p=second.second;
-        if(!range_ok(p,first.first,end) || p+first.first>end) return {};
-        return std::string(reinterpret_cast<const char*>(b.data()+p), first.first);
+        const auto utf16_length = length8(b, p);
+        if (!utf16_length.second) return {};
+        const auto byte_length = length8(b, utf16_length.second);
+        if (!byte_length.second) return {};
+        p = byte_length.second;
+        if (!range_ok(p, byte_length.first, end)) return {};
+        return std::string(reinterpret_cast<const char*>(b.data() + p), byte_length.first);
     }
-    if (!range_ok(p,2,end)) return {};
-    std::uint32_t count=u16(b,p); p+=2;
-    if(count & 0x8000) { if(!range_ok(p,2,end)) return {}; count=((count&0x7fff)<<16)|u16(b,p); p+=2; }
-    if(count > (end-p)/2) return {};
+    if (!range_ok(p, 2, end)) return {};
+    std::uint32_t count = u16(b, p); p += 2;
+    if (count & 0x8000) {
+        if (!range_ok(p, 2, end)) return {};
+        count = ((count & 0x7fff) << 16) | u16(b, p); p += 2;
+    }
+    if (count > (end - p) / 2) return {};
     std::string out;
-    for(std::uint32_t i=0;i<count;++i) {
-        std::uint32_t cp=u16(b,p); p+=2;
-        if(cp<0x80) out.push_back(static_cast<char>(cp));
-        else if(cp<0x800) { out.push_back(static_cast<char>(0xc0|(cp>>6))); out.push_back(static_cast<char>(0x80|(cp&63))); }
-        else { out.push_back(static_cast<char>(0xe0|(cp>>12))); out.push_back(static_cast<char>(0x80|((cp>>6)&63))); out.push_back(static_cast<char>(0x80|(cp&63))); }
+    auto append_utf8 = [&out](std::uint32_t cp) {
+        if (cp < 0x80) out.push_back(static_cast<char>(cp));
+        else if (cp < 0x800) {
+            out.push_back(static_cast<char>(0xc0 | (cp >> 6)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3f)));
+        } else if (cp < 0x10000) {
+            out.push_back(static_cast<char>(0xe0 | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3f)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3f)));
+        } else {
+            out.push_back(static_cast<char>(0xf0 | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3f)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3f)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3f)));
+        }
+    };
+    for (std::uint32_t i = 0; i < count; ++i) {
+        std::uint32_t cp = u16(b, p); p += 2;
+        if (cp >= 0xd800 && cp <= 0xdbff) {
+            if (i + 1 >= count || !range_ok(p, 2, end)) return {};
+            const auto low = u16(b, p);
+            if (low < 0xdc00 || low > 0xdfff) return {};
+            p += 2; ++i;
+            cp = 0x10000 + ((cp - 0xd800) << 10) + (low - 0xdc00);
+        } else if (cp >= 0xdc00 && cp <= 0xdfff) {
+            return {};
+        }
+        append_utf8(cp);
     }
     return out;
 }
