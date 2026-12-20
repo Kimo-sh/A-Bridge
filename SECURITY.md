@@ -2,7 +2,7 @@
 
 ## Scope
 
-A-Bridge currently provides static APK inspection only. It does not run APKs, execute DEX, or load native libraries.
+AstraBridge currently provides static APK inspection only. It does not run APKs, execute DEX, or load native libraries. DEX entry reads are capped at 128 MiB; manifest reads are capped at 4 MiB.
 
 ## Reporting a vulnerability
 
