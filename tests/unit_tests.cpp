@@ -126,7 +126,7 @@ int main() {
     assert(!dex.inspect_header(header, 160).sections_valid);
 
     header = make_dex_header(180);
-    put32(header,112,3);
+    put32(header,104,68); put32(header,108,112); put32(header,112,3);
     put16(header,140,0x2002); put16(header,142,0); put32(header,144,1); put32(header,148,153);
     assert(dex.inspect_header(header,180).sections_valid); // string_data_item may be byte-aligned.
 
@@ -135,7 +135,8 @@ int main() {
     assert(!dex.inspect_header(header, 160).sections_valid);
 
     header = make_dex_header(160);
-    put32(header, 56, 1); put32(header, 60, 111); rebuild_map(header,116);
+    put32(header,56,1); put32(header,60,111); put32(header,52,116);
+    put32(header,104,44); put32(header,108,116); rebuild_map(header,116);
     const auto bad_table = dex.inspect_header(header);
     assert(bad_table.header_valid && !bad_table.sections_valid);
     header = std::vector<std::uint8_t>(148, 0);
