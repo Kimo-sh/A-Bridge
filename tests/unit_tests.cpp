@@ -55,6 +55,11 @@ int main() {
     put32(header,32,112); put32(header,36,112); put32(header,40,0x12345678);
     const auto valid=dex.inspect_header(header);
     assert(valid.header_valid && valid.version=="035");
+    assert(valid.sections_valid);
+    put32(header,56,1); put32(header,60,111); // one string ID pointing inside the header
+    const auto bad_table=dex.inspect_header(header);
+    assert(bad_table.header_valid && !bad_table.sections_valid);
+    put32(header,56,0); put32(header,60,0);
     header[0]='x';
     assert(!dex.inspect_header(header).header_valid);
 
