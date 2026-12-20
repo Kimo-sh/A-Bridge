@@ -129,7 +129,7 @@ int main() {
     put32(header, 52, 159); // map_list must point inside the file and be aligned.
     assert(!dex.inspect_header(header, 160).sections_valid);
 
-    header = make_dex_header(112);
+    header = make_dex_header(160);
     put32(header, 56, 1); put32(header, 60, 111); rebuild_map(header,116);
     const auto bad_table = dex.inspect_header(header);
     assert(bad_table.header_valid && !bad_table.sections_valid);
@@ -166,7 +166,9 @@ int main() {
             put32(malformed, 4, static_cast<std::uint32_t>(malformed.size()));
         }
         (void)parser.parse(malformed);
-    }    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
+    }
+
+    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
     int zip_error = 0;
     zip_t* fixture = zip_open(fixture_path.string().c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zip_error);
     assert(fixture != nullptr);
