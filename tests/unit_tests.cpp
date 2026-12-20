@@ -97,7 +97,7 @@ int main() {
     assert(valid.sections_valid);
 
     header = make_dex_header(160);
-    put32(header, 56, 1); put32(header, 60, 112);
+    put32(header, 56, 1); put32(header, 60, 112); put32(header, 52, 116); rebuild_map(header,116);
     const auto valid_table = dex.inspect_header(header, 160);
     assert(valid_table.header_valid && valid_table.sections_valid);
     assert(valid_table.string_count == 1);
