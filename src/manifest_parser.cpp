@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <utility>
 
 namespace abridge {
 namespace {
@@ -48,7 +49,7 @@ std::string utf8_string(const std::vector<std::uint8_t>& b, std::size_t p, std::
     }
     return out;
 }
-std::string value_text(const std::vector<std::uint8_t>& b, std::uint8_t type, std::uint32_t data, const std::vector<std::string>& strings, std::uint32_t raw) {
+std::string value_text(std::uint8_t type, std::uint32_t data, const std::vector<std::string>& strings, std::uint32_t raw) {
     if(raw != 0xffffffffu && raw < strings.size()) return strings[raw];
     if(type==kTypeString && data<strings.size()) return strings[data];
     if(type==kTypeIntDec) return std::to_string(data);
@@ -102,7 +103,7 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
                 const auto a=attrs+static_cast<std::size_t>(i)*attrSize;
                 const auto n=u32(bytes,a+4), raw=u32(bytes,a+8), dataType=bytes[a+15], data=u32(bytes,a+16);
                 const std::string name=n<strings.size()?strings[n]:"";
-                const std::string value=value_text(bytes,dataType,data,strings,raw);
+                const std::string value=value_text(dataType,data,strings,raw);
                 if(element=="manifest") {
                     if(name=="package") out.package_name=value;
                     else if(name=="versionName") out.version_name=value;
