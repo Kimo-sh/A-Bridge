@@ -10,6 +10,7 @@
 #include <thread>
 #include <functional>
 #include <atomic>
+#include <exception>
 
 namespace {
 constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
@@ -41,10 +42,18 @@ void run_async(HWND hwnd, Operation operation, std::function<abridge::RuntimeRes
     status("Working... The window remains responsive.");
     try {
         std::thread([hwnd,operation,work=std::move(work)]() mutable {
-            auto* payload=new OperationResult{operation,work()};
-            g_worker_active.store(false);
-            if(!PostMessageW(hwnd,WM_APP_OPERATION_DONE,0,reinterpret_cast<LPARAM>(payload)))
+            OperationResult* payload=nullptr;
+            try {
+                payload=new OperationResult{operation,work()};
+            } catch(const std::exception& e) {
+                payload=new OperationResult{operation,{false,"worker_exception",e.what()}};
+            } catch(...) {
+                payload=new OperationResult{operation,{false,"worker_exception","Unknown background operation error."}};
+            }
+            if(!PostMessageW(hwnd,WM_APP_OPERATION_DONE,0,reinterpret_cast<LPARAM>(payload))) {
                 delete payload;
+                g_worker_active.store(false);
+            }
         }).detach();
     } catch(...) {
         g_worker_active.store(false);
@@ -100,6 +109,7 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
     const auto operation=payload->operation;
     const auto result=std::move(payload->result);
     delete payload;
+    g_worker_active.store(false);
     set_busy(false);
     if(operation==Operation::Refresh) {
         ListView_DeleteAllItems(g_list); g_packages.clear();
