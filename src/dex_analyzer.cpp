@@ -89,6 +89,14 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
     if(width) item_end+=static_cast<std::uint64_t>(n)*width;
     else if(type==0x1000) item_end+=4+static_cast<std::uint64_t>(count)*12;
     if(item_end>limit){mapok=false;break;}
+    if(!v41 && type>=0x1000){
+      const auto data_size=r32(b,104),data_off=r32(b,108);
+      if(data_size==0||off<data_off||item_end>static_cast<std::uint64_t>(data_off)+data_size){mapok=false;break;}
+    }
+    if(!v41 && type>=0x0001 && type<=0x0008 && width){
+      const auto data_off=r32(b,108);
+      if(item_end>data_off){mapok=false;break;}
+    }
     if(i+1<count){
       const auto next_off=r32(b,p+20);
       if(item_end>next_off){mapok=false;break;}
