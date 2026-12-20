@@ -184,5 +184,5 @@ int main() {
     assert(apk_report.dex_details.front().header.header_valid);
     assert(apk_report.dex_details.front().header.sections_valid);
     std::filesystem::remove(fixture_path);
-    std::cout << "A-Bridge unit tests passed.\n";
+    std::cout << "AstraBridge unit tests passed.\n";
 }
