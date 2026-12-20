@@ -4,14 +4,14 @@
 
 Its long-term goal is to investigate a practical route to running selected Android application workloads on Windows by combining suitable AOSP components with Windows-facing compatibility layers.
 
-> **Status: early development.** AstraBridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. Runtime compatibility is a multi-stage research and engineering effort.
+> **Status: early development.** AstraBridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. DEX entries are read with a 128 MiB safety ceiling for structural checks. Runtime compatibility is a multi-stage research and engineering effort.
 
 ## Implemented in source
 
 - C++20 command-line APK inspector using libzip.
 - ZIP entry inspection with a 100,000-entry limit.
 - Android binary XML (AXML) manifest decoder for package/version fields, SDK declarations, declared permissions, application label, and component declarations.
-- DEX fixed-header validation, fixed-size identifier-table bounds checks, and basic header metadata.
+- DEX 035/037/038/039/040 header validation, DEX 041 container-header validation, fixed-size identifier-table bounds checks, and bounded map-list consistency checks.
 - Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
 - Human-readable and JSON inspection reports.
 - Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
@@ -32,7 +32,7 @@ These features are source-level implementation and have not yet been confirmed b
 
 1. **APK Inspector** — safely enumerates archive entries and reads bounded metadata.
 2. **Manifest Parser** — decodes Android binary XML (AXML).
-3. **DEX Analyzer** — validates the fixed DEX header; it does not interpret or execute bytecode.
+3. **DEX Analyzer** — validates the DEX header, fixed-size tables, and bounded map-list structure; it does not decode or execute bytecode.
 4. **Runtime/ART Research** — investigate feasibility and dependencies before implementation.
 5. **Android API Bridge** — implement only explicitly supported framework contracts.
 6. **Native Bridge** — research JNI, Bionic, guest ABI, and process boundaries.
@@ -80,7 +80,7 @@ ROADMAP.md             Delivery roadmap
 
 ## Security
 
-APK files are untrusted input. The inspector reads archive metadata and bounded manifest/DEX header data only. It never executes DEX or loads native libraries. See [SECURITY.md](SECURITY.md).
+APK files are untrusted input. The inspector reads archive metadata and bounded manifest and DEX structural data only (DEX entries are limited to 128 MiB). It never executes DEX or loads native libraries. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
