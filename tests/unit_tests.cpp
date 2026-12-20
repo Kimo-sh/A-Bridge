@@ -10,6 +10,7 @@
 #include <iostream>
 #include <filesystem>
 #include <zip.h>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -154,7 +155,18 @@ int main() {
     assert(parsed.package_name == "org.example.demo");
     const auto invalid = parser.parse(std::vector<std::uint8_t>{0, 1, 2, 3});
     assert(!invalid.parsed);
-    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
+
+    std::mt19937 rng(0xA57A2026u);
+    for (int sample = 0; sample < 2000; ++sample) {
+        const std::size_t length = static_cast<std::size_t>(rng() % 512);
+        std::vector<std::uint8_t> malformed(length);
+        for (auto& byte : malformed) byte = static_cast<std::uint8_t>(rng() & 0xff);
+        if (malformed.size() >= 8 && (sample % 3 == 0)) {
+            put16(malformed, 0, 0x0003);
+            put32(malformed, 4, static_cast<std::uint32_t>(malformed.size()));
+        }
+        (void)parser.parse(malformed);
+    }    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
     int zip_error = 0;
     zip_t* fixture = zip_open(fixture_path.string().c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zip_error);
     assert(fixture != nullptr);
