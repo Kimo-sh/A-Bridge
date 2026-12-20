@@ -127,4 +127,22 @@ RuntimeResult AdbGuestRuntimeBackend::list_apps() const {
  return fail("unsupported_platform","ADB runtime control is Windows x64 only.");
 #endif
 }
+
+RuntimeResult AdbGuestRuntimeBackend::app_info(const std::string& pkg) const {
+#ifdef _WIN32
+ if(!package_ok(pkg)) return fail("invalid_package","Invalid Android package identifier.");
+ std::filesystem::path adb; std::string why,serial;
+ if(!adb_path(adb,why)) return fail("sdk_unavailable",why);
+ auto d=execute(adb,{"devices"},10000);
+ if(!d.launched||d.code!=0) return fail("adb_failed",d.err.empty()?d.out:d.err);
+ if(!one_emulator(d.out,serial,why)) return fail("guest_selection_failed",why);
+ const auto result=execute(adb,{"-s",serial,"shell","dumpsys","package",pkg},30000);
+ if(!result.launched) return fail("adb_launch_failed",result.err);
+ if(result.code!=0) return fail("adb_command_failed","Package inspection failed: "+result.out);
+ return {true,"ok",result.out.empty()?"Android returned no package details.":result.out};
+#else
+ (void)pkg; return fail("unsupported_platform","ADB runtime control is Windows x64 only.");
+#endif
+}
+
 } // namespace abridge

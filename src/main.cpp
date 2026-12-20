@@ -156,6 +156,16 @@ int print_installed_apps() {
     if(result.message.empty() || result.message.back()!='\n') std::cout << '\n';
     return result.success ? 0 : 1;
 }
+int print_app_info(const std::string& package_name) {
+    const abridge::AdbGuestRuntimeBackend backend;
+    const auto result = backend.app_info(package_name);
+    std::cout << "Wizky Android package details\n"
+              << "Package: " << package_name << '\n'
+              << "Success: " << (result.success ? "yes" : "no") << '\n'
+              << "Code: " << result.code << '\n' << result.message;
+    if(result.message.empty() || result.message.back()!='\n') std::cout << '\n';
+    return result.success ? 0 : 1;
+}
 int print_runtime_info(bool json) {
     const abridge::AdbGuestRuntimeBackend backend;
     const auto info = backend.query();
@@ -183,11 +193,12 @@ int main(int argc,char* argv[]) {
     if(argc==3 && std::string(argv[1])=="--runtime-start") return print_runtime_action("start",argv[2]);
     if(argc==2 && std::string(argv[1])=="--runtime-stop") return print_runtime_action("stop");
     if(argc==2 && std::string(argv[1])=="--list-apps") return print_installed_apps();
+    if(argc==3 && std::string(argv[1])=="--app-info") return print_app_info(argv[2]);
     if(argc==3 && std::string(argv[1])=="--install-apk") return print_runtime_action("install",argv[2]);
     if(argc==3 && std::string(argv[1])=="--launch-app") return print_runtime_action("launch",argv[2]);
     if(argc>=2 && (std::string(argv[1])=="--runtime-start" || std::string(argv[1])=="--runtime-stop" ||
-       std::string(argv[1])=="--install-apk" || std::string(argv[1])=="--launch-app" || std::string(argv[1])=="--list-apps")) {
-        std::cerr << "Usage: wizky --runtime-start <avd-name> | --runtime-stop | --install-apk <path> | --launch-app <package>\\n";
+       std::string(argv[1])=="--install-apk" || std::string(argv[1])=="--launch-app" || std::string(argv[1])=="--list-apps" || std::string(argv[1])=="--app-info")) {
+        std::cerr << "Usage: wizky --runtime-start <avd-name> | --runtime-stop | --install-apk <path> | --launch-app <package> | --app-info <package>\\n";
         return 2;
     }
     if (argc == 3 && std::string(argv[1]) == "--emulator-start")
@@ -217,7 +228,7 @@ int main(int argc,char* argv[]) {
     bool json=false;
     std::string path;
     if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
-        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n       wizky --emulator-info [--json]\n       wizky --emulator-start <avd-name>\n       wizky --runtime-start <avd-name>\n       wizky --runtime-stop\n       wizky --list-apps\n       wizky --install-apk <path>\n       wizky --launch-app <package>\n";
+        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n       wizky --emulator-info [--json]\n       wizky --emulator-start <avd-name>\n       wizky --runtime-start <avd-name>\n       wizky --runtime-stop\n       wizky --list-apps\n       wizky --app-info <package>\n       wizky --install-apk <path>\n       wizky --launch-app <package>\n";
         return 0;
     }
     if(argc==2) path=argv[1];
