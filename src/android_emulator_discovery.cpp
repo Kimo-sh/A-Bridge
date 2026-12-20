@@ -14,7 +14,7 @@ std::filesystem::path environment_path(const char* name) {
 
 bool is_regular_file_checked(const std::filesystem::path& path) {
     std::error_code error;
-    return std::filesystem::is_regular_file_checked(path, error) && !error;
+    return std::filesystem::is_regular_file(path, error) && !error;
 }
 
 } // namespace
