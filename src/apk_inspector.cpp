@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <utility>
 #include <zip.h>
 
 namespace abridge {
@@ -56,6 +57,7 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
     report.archive_opened = true;
     const zip_int64_t count = zip_get_num_entries(archive, 0);
     if (count < 0) { report.warnings.emplace_back("Unable to enumerate archive entries."); zip_close(archive); return report; }
+    if (count > 100000) { report.warnings.emplace_back("Archive entry count exceeds the 100,000-entry safety limit."); zip_close(archive); return report; }
 
     ManifestParser manifest_parser;
     DexAnalyzer dex_analyzer;
