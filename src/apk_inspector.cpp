@@ -54,11 +54,15 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
 
     ManifestParser manifest_parser;
     DexAnalyzer dex_analyzer;
+    bool manifest_seen = false;
     for (zip_uint64_t i=0; i<static_cast<zip_uint64_t>(count); ++i) {
         const char* raw = zip_get_name(archive, i, ZIP_FL_ENC_GUESS);
         if (!raw) { report.warnings.emplace_back("An archive entry has no readable name."); continue; }
         const std::string name(raw);
+        if (name.size() > 4096) { report.warnings.emplace_back("Archive entry name exceeds the 4 KiB inspection limit."); continue; }
         if (name == "AndroidManifest.xml") {
+            if (manifest_seen) { report.warnings.emplace_back("Duplicate AndroidManifest.xml entry; later copy ignored."); continue; }
+            manifest_seen = true;
             report.has_manifest = true;
             std::vector<std::uint8_t> bytes;
             if (read_entry(archive, i, 4u*1024u*1024u, bytes)) report.manifest = manifest_parser.parse(bytes);
