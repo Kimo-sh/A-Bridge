@@ -86,7 +86,7 @@ int main(int argc,char* argv[]) {
     for(const auto& d:report.dex_details) {
         std::cout << "  - " << d.path << ": ";
         if(d.header.header_valid)
-            std::cout << "valid header, version " << d.header.version << ", classes " << d.header.class_count << ", methods " << d.header.method_count << '\n';
+            std::cout << "valid header, version " << d.header.version << ", sections " << (d.header.sections_valid?"valid":"invalid") << ", classes " << d.header.class_count << ", methods " << d.header.method_count << '\n';
         else std::cout << "invalid/unreadable header\n";
     }
     std::cout << "Native ABIs:";
