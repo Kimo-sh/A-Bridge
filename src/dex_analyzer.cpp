@@ -99,8 +99,20 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
     valid=false;out.warnings.emplace_back(std::string("DEX map_list does not match header table: ")+tables[j].name);}
   }
  }
- if(!v41){auto ds=r32(b,104),doo=r32(b,108);
-  if(!(ds==0?doo==0:(doo>=minoff&&doo%4==0&&doo<=limit&&ds<=limit-doo&&ds%4==0))){valid=false;out.warnings.emplace_back("Invalid DEX data section bounds or alignment.");}}
+ if(!v41){
+  auto ds=r32(b,104),doo=r32(b,108);
+  const bool data_ok=ds!=0&&doo>=minoff&&doo%4==0&&doo<=limit&&ds<=limit-doo&&ds%4==0;
+  if(!data_ok){valid=false;out.warnings.emplace_back("Invalid DEX data section bounds or alignment.");}
+  else {
+   if(mo<doo||mo>=static_cast<std::uint64_t>(doo)+ds){valid=false;out.warnings.emplace_back("DEX map_list is outside the declared data section.");}
+   for(std::size_t i=0;i<tables.size();++i){
+    const auto n=r32(b,tables[i].size_pos),off=r32(b,tables[i].off_pos);
+    if(n&&static_cast<std::uint64_t>(off)+static_cast<std::uint64_t>(n)*tables[i].width>doo){
+     valid=false;out.warnings.emplace_back(std::string("DEX identifier table overlaps the data section: ")+tables[i].name);
+    }
+   }
+  }
+ }
  out.sections_valid=valid; return out;
 }
 }
