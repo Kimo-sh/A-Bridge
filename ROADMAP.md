@@ -16,13 +16,13 @@ This roadmap distinguishes source code from verified behavior. A checkbox is not
 - [x] Validate fixed DEX header fields.
 - [x] Detect common native ABI folders.
 - [x] Add initial unit tests.
-- [ ] Add real APK fixtures with expected metadata.
+- [x] Add a synthetic AXML fixture and DEX malformed-table test.\n- [ ] Add real APK fixtures with expected metadata.
 - [ ] Fuzz AXML and archive parsing.
 - [ ] Verify duplicate entries, malformed offsets, and integer-overflow cases.
 - [ ] Publish passing CI evidence.
 
 ## Phase 2 — Static analysis
-- [ ] Validate DEX section offsets and table bounds.
+- [x] Validate fixed-size DEX identifier-table offsets and bounds.\n- [ ] Validate DEX map list, variable-size data sections, and all cross-references.
 - [ ] Inspect class, method, string, and type identifiers safely.
 - [x] Add an initial machine-readable JSON inspection report.\n- [ ] Stabilize the JSON schema and add compatibility/versioning tests.
 - [ ] Add APK signing-certificate metadata inspection.
