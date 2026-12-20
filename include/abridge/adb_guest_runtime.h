@@ -10,6 +10,7 @@ public:
  RuntimeResult stop() override;
  RuntimeResult install_apk(const std::string& apk_path) override;
  RuntimeResult launch_app(const std::string& package_name) override;
+ RuntimeResult list_apps() const;
 private:
  std::string avd_name_;
 };

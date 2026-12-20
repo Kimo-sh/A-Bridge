@@ -151,3 +151,14 @@ With exactly one online emulator connected, install an APK, launch its package, 
 ```
 
 ADB operations fail closed if zero or multiple emulator devices are online. Installation and launch occur inside the Android guest; Wizky does not execute APK code on Windows. This is an early ADB integration prototype, not a native Android runtime or a guarantee of app compatibility. A configured Windows x64 Android SDK, valid AVD and working hardware acceleration are required.
+
+
+### عرض التطبيقات المثبتة
+
+بعد تشغيل محاكي Android واحد وربطه عبر ADB، يمكن عرض تطبيقات الطرف الثالث المثبتة:
+
+```powershell
+wizky.exe --list-apps
+```
+
+يعتمد الأمر على `adb shell pm list packages -3`، ويعرض أسماء الحزم كما يرجعها Android. لا يثبت الأمر تطبيقات ولا يغير بيانات الضيف. يجب إبقاء محاكي واحد فقط متصلاً لتجنب اختيار جهاز غير مقصود. هذه الميزة تجريبية وتحتاج اختباراً عملياً على Windows x64 مع AVD.
