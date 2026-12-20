@@ -32,6 +32,22 @@ bool read_entry(zip_t* archive, zip_uint64_t index, std::uint64_t limit, std::ve
     return true;
 }
 }
+bool read_prefix(zip_t* archive, zip_uint64_t index, std::size_t prefix_size, std::vector<std::uint8_t>& out, std::uint64_t* actual_size) {
+    zip_stat_t st; zip_stat_init(&st);
+    if (zip_stat_index(archive,index,0,&st)!=0 || !(st.valid & ZIP_STAT_SIZE)) return false;
+    if (actual_size) *actual_size=st.size;
+    if (st.size<prefix_size) return false;
+    zip_file_t* file=zip_fopen_index(archive,index,0);
+    if (!file) return false;
+    out.resize(prefix_size);
+    std::size_t offset=0;
+    while(offset<prefix_size) {
+        const auto got=zip_fread(file,out.data()+offset,prefix_size-offset);
+        if(got<=0) { zip_fclose(file); out.clear(); return false; }
+        offset+=static_cast<std::size_t>(got);
+    }
+    return zip_fclose(file)==0;
+}
 ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
     ApkReport report; report.file_path = apk_path;
     int error_code = 0;
@@ -58,7 +74,7 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
             report.dex_files.push_back(name);
             std::vector<std::uint8_t> header;
             std::uint64_t actual_size=0;
-            if (read_entry(archive,i,112,header,&actual_size)) {
+            if (read_prefix(archive,i,112,header,&actual_size)) {
                 report.dex_details.push_back({name,dex_analyzer.inspect_header(header,actual_size)});
             } else {
                 DexInfo invalid; invalid.warnings.emplace_back("DEX header could not be read.");
