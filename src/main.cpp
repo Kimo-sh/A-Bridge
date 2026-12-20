@@ -1,6 +1,7 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
 #include "abridge/android_emulator_discovery.h"
+#include "abridge/android_emulator_launcher.h"
 #include <iostream>
 #include <string>
 #ifdef _WIN32
@@ -116,6 +117,15 @@ int print_emulator_info(bool json) {
     }
     return info.ready ? 0 : 1;
 }
+int print_emulator_start(const std::string& avd_name) {
+    const auto result = abridge::start_android_emulator(avd_name);
+    std::cout << "Wizky Android Emulator startup\n"
+              << "Process started: " << (result.started ? "yes" : "no") << '\n'
+              << "Android boot completed: " << (result.boot_completed ? "yes" : "no") << '\n'
+              << "ADB serial: " << (result.serial.empty() ? "(not connected)" : result.serial) << '\n'
+              << result.detail << '\n';
+    return result.boot_completed ? 0 : 1;
+}
 int print_runtime_info(bool json) {
     const abridge::UnavailableGuestRuntimeBackend backend;
     const auto info = backend.query();
@@ -140,6 +150,12 @@ int print_runtime_info(bool json) {
     return 0;
 }
 int main(int argc,char* argv[]) {
+    if (argc == 3 && std::string(argv[1]) == "--emulator-start")
+        return print_emulator_start(argv[2]);
+    if (argc >= 2 && std::string(argv[1]) == "--emulator-start") {
+        std::cerr << "Usage: wizky --emulator-start <avd-name>\n";
+        return 2;
+    }
     if (argc >= 2 && std::string(argv[1]) == "--emulator-info") {
         if (argc == 2) return print_emulator_info(false);
         if (argc == 3 && std::string(argv[2]) == "--json") return print_emulator_info(true);
@@ -161,7 +177,7 @@ int main(int argc,char* argv[]) {
     bool json=false;
     std::string path;
     if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
-        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n";
+        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n       wizky --emulator-info [--json]\n       wizky --emulator-start <avd-name>\n";
         return 0;
     }
     if(argc==2) path=argv[1];

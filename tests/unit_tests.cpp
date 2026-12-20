@@ -1,6 +1,7 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
 #include "abridge/android_emulator_discovery.h"
+#include "abridge/android_emulator_launcher.h"
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
@@ -157,6 +158,10 @@ int main() {
     assert(guest.install_apk("").code == "invalid_argument");
     assert(guest.launch_app("").code == "invalid_argument");
     assert(std::string(abridge::to_string(guest_info.state)) == "unavailable");
+
+    // Launcher rejects malformed AVD names before any process can be created.
+    assert(!abridge::start_android_emulator("").boot_completed);
+    assert(!abridge::start_android_emulator("bad\nname").started);
 
     // Emulator discovery checks configured files only and never starts a process.
     const auto sdk_fixture = std::filesystem::temp_directory_path() / "wizky-sdk-discovery-fixture";

@@ -13,6 +13,7 @@ add_library(abridge_core
     src/dex_analyzer.cpp
     src/guest_runtime.cpp
     src/android_emulator_discovery.cpp
+    src/android_emulator_launcher.cpp
 )
 target_include_directories(abridge_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(abridge_core PRIVATE libzip::zip)
