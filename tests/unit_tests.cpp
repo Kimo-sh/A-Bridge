@@ -1,5 +1,6 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
+#include "abridge/android_emulator_discovery.h"
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <iostream>
 #include <filesystem>
+#include <fstream>
 #include <zip.h>
 #include <random>
 #include <string>
@@ -155,6 +157,21 @@ int main() {
     assert(guest.install_apk("").code == "invalid_argument");
     assert(guest.launch_app("").code == "invalid_argument");
     assert(std::string(abridge::to_string(guest_info.state)) == "unavailable");
+
+    // Emulator discovery checks configured files only and never starts a process.
+    const auto sdk_fixture = std::filesystem::temp_directory_path() / "wizky-sdk-discovery-fixture";
+    std::filesystem::remove_all(sdk_fixture);
+    std::filesystem::create_directories(sdk_fixture / "emulator");
+    std::filesystem::create_directories(sdk_fixture / "platform-tools");
+    { std::ofstream emulator_file(sdk_fixture / "emulator" / "emulator.exe"); emulator_file << "fixture"; }
+    { std::ofstream adb_file(sdk_fixture / "platform-tools" / "adb.exe"); adb_file << "fixture"; }
+    const auto discovered = abridge::discover_android_emulator(sdk_fixture);
+    assert(discovered.sdk_root_configured && discovered.emulator_found && discovered.adb_found);
+    assert(discovered.ready && discovered.sdk_root_source == "explicit");
+    std::filesystem::remove(sdk_fixture / "platform-tools" / "adb.exe");
+    const auto missing_adb = abridge::discover_android_emulator(sdk_fixture);
+    assert(missing_adb.emulator_found && !missing_adb.adb_found && !missing_adb.ready);
+    std::filesystem::remove_all(sdk_fixture);
 
     // Independent SHA-1 known-answer test (FIPS 180-4): SHA1("abc").
     const std::vector<std::uint8_t> sha1_abc{'a', 'b', 'c'};

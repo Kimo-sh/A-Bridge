@@ -1,5 +1,6 @@
 #include "abridge/apk_inspector.h"
 #include "abridge/guest_runtime.h"
+#include "abridge/android_emulator_discovery.h"
 #include <iostream>
 #include <string>
 #ifdef _WIN32
@@ -92,6 +93,29 @@ void print_json(const abridge::ApkReport& r) {
     std::cout << "]\n}\n";
 }
 }
+int print_emulator_info(bool json) {
+    const auto info = abridge::discover_android_emulator();
+    if (json) {
+        std::cout << "{\n  \"sdk_root_configured\": " << (info.sdk_root_configured ? "true" : "false")
+                  << ",\n  \"sdk_root\": \"" << json_escape(info.sdk_root.string())
+                  << "\",\n  \"sdk_root_source\": \"" << json_escape(info.sdk_root_source)
+                  << "\",\n  \"emulator_found\": " << (info.emulator_found ? "true" : "false")
+                  << ",\n  \"adb_found\": " << (info.adb_found ? "true" : "false")
+                  << ",\n  \"ready\": " << (info.ready ? "true" : "false")
+                  << ",\n  \"guest_started\": false"
+                  << ",\n  \"detail\": \"" << json_escape(info.detail) << "\"\n}\n";
+    } else {
+        std::cout << "Wizky Android Emulator discovery\n"
+                  << "SDK root configured: " << (info.sdk_root_configured ? "yes" : "no") << '\n'
+                  << "SDK root: " << (info.sdk_root.empty() ? "(not set)" : info.sdk_root.string()) << '\n'
+                  << "SDK source: " << (info.sdk_root_source.empty() ? "(none)" : info.sdk_root_source) << '\n'
+                  << "Emulator executable: " << (info.emulator_found ? "found" : "missing") << '\n'
+                  << "ADB executable: " << (info.adb_found ? "found" : "missing") << '\n'
+                  << "Discovery ready: " << (info.ready ? "yes" : "no") << '\n'
+                  << "Guest started: no\n" << info.detail << '\n';
+    }
+    return info.ready ? 0 : 1;
+}
 int print_runtime_info(bool json) {
     const abridge::UnavailableGuestRuntimeBackend backend;
     const auto info = backend.query();
@@ -116,6 +140,12 @@ int print_runtime_info(bool json) {
     return 0;
 }
 int main(int argc,char* argv[]) {
+    if (argc >= 2 && std::string(argv[1]) == "--emulator-info") {
+        if (argc == 2) return print_emulator_info(false);
+        if (argc == 3 && std::string(argv[2]) == "--json") return print_emulator_info(true);
+        std::cerr << "Usage: wizky --emulator-info [--json]\\n";
+        return 2;
+    }
     if (argc >= 2 && std::string(argv[1]) == "--runtime-info") {
         if (argc == 2) return print_runtime_info(false);
         if (argc == 3 && std::string(argv[2]) == "--json") return print_runtime_info(true);
