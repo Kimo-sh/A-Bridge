@@ -30,7 +30,7 @@ static std::vector<std::uint8_t> make_manifest() {
     std::vector<std::uint32_t> offsets;
     for (const auto& s : strings) {
         offsets.push_back(static_cast<std::uint32_t>(pool_data.size()));
-        pool_data.push_back(static_cast<std::uint8_t>(s.size()));
+        pool_data.push_back(static_cast<std::uint8_t>(s == strings.back() ? 4 : s.size()));
         pool_data.push_back(static_cast<std::uint8_t>(s.size()));
         pool_data.insert(pool_data.end(), s.begin(), s.end());
         pool_data.push_back(0);
