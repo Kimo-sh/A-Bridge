@@ -98,6 +98,18 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             status(std::string("Stop: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message); refresh(); return 0;
         }}
         break;
+    case WM_NOTIFY: {
+        const auto* header=reinterpret_cast<const NMHDR*>(lp);
+        if(header && header->idFrom==ID_LIST && header->code==LVN_ITEMACTIVATE) {
+            const auto pkg=selected();
+            if(pkg.empty()) { status("Select an application first."); return 0; }
+            abridge::AdbGuestRuntimeBackend backend;
+            const auto r=backend.launch_app(pkg);
+            status(std::string("Launch ")+pkg+": "+(r.success?"success — ":"failed — ")+r.code+" "+r.message);
+            return 0;
+        }
+        break;
+    }
     case WM_SIZE:
         if(g_list) MoveWindow(g_list,12,12,LOWORD(lp)-24,HIWORD(lp)-85,TRUE);
         if(g_status) MoveWindow(g_status,12,HIWORD(lp)-38,LOWORD(lp)-24,30,TRUE);
