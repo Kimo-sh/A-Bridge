@@ -9,6 +9,7 @@
 #include <iterator>
 #include <thread>
 #include <functional>
+#include <atomic>
 
 namespace {
 constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
@@ -16,6 +17,7 @@ constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
 enum class Operation { Refresh, Install, Launch, Stop };
 struct OperationResult { Operation operation; abridge::RuntimeResult result; };
 HWND g_list=nullptr, g_status=nullptr;
+std::atomic_bool g_worker_active{false};
 HWND g_buttons[4]{};
 std::vector<std::string> g_packages;
 
@@ -33,13 +35,22 @@ void set_busy(bool busy) {
     if(g_list) EnableWindow(g_list,busy?FALSE:TRUE);
 }
 void run_async(HWND hwnd, Operation operation, std::function<abridge::RuntimeResult()> work) {
+    bool expected=false;
+    if(!g_worker_active.compare_exchange_strong(expected,true)) return;
     set_busy(true);
     status("Working... The window remains responsive.");
-    std::thread([hwnd,operation,work=std::move(work)]() mutable {
-        auto* payload=new OperationResult{operation,work()};
-        if(!PostMessageW(hwnd,WM_APP_OPERATION_DONE,0,reinterpret_cast<LPARAM>(payload)))
-            delete payload;
-    }).detach();
+    try {
+        std::thread([hwnd,operation,work=std::move(work)]() mutable {
+            auto* payload=new OperationResult{operation,work()};
+            g_worker_active.store(false);
+            if(!PostMessageW(hwnd,WM_APP_OPERATION_DONE,0,reinterpret_cast<LPARAM>(payload)))
+                delete payload;
+        }).detach();
+    } catch(...) {
+        g_worker_active.store(false);
+        set_busy(false);
+        status("Could not start the background operation.");
+    }
 }
 std::vector<std::string> parse_packages(const std::string& output) {
     std::vector<std::string> packages;
@@ -164,6 +175,13 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_SIZE:
         if(g_list) MoveWindow(g_list,12,12,LOWORD(lp)-24,HIWORD(lp)-85,TRUE);
         if(g_status) MoveWindow(g_status,12,HIWORD(lp)-38,LOWORD(lp)-24,30,TRUE);
+        return 0;
+    case WM_CLOSE:
+        if(g_worker_active.load()) {
+            status("Please wait for the current operation to finish before closing.");
+            return 0;
+        }
+        DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     }
