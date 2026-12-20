@@ -24,6 +24,17 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
     b[p + 2] = static_cast<std::uint8_t>(v >> 16);
     b[p + 3] = static_cast<std::uint8_t>(v >> 24);
 }
+static std::uint32_t test_adler32(const std::vector<std::uint8_t>& b, std::size_t begin, std::size_t end) {
+    constexpr std::uint32_t mod=65521; std::uint32_t a=1, sum=0;
+    for(std::size_t i=begin;i<end;++i){ a=(a+b[i])%mod; sum=(sum+a)%mod; }
+    return (sum<<16)|a;
+}
+static void update_dex_checksum(std::vector<std::uint8_t>& b, std::size_t base=0) {
+    const std::uint32_t size=static_cast<std::uint32_t>(b[base+32]) |
+        (static_cast<std::uint32_t>(b[base+33])<<8) | (static_cast<std::uint32_t>(b[base+34])<<16) |
+        (static_cast<std::uint32_t>(b[base+35])<<24);
+    assert(base+size<=b.size()); put32(b,base+8,test_adler32(b,base+12,base+size));
+}
 static std::vector<std::uint8_t> make_manifest() {
     const std::vector<std::string> strings = {"manifest", "package", "org.example.demo", "versionName", "\xD9\x86\xD8\xB3\xD8\xAE\xD8\xA9"};
     std::vector<std::uint8_t> pool_data;
@@ -69,6 +80,7 @@ static std::vector<std::uint8_t> make_dex_header(std::uint32_t file_size) {
     put32(header,52,112); put32(header,104,28); put32(header,108,112); put32(header,112,2);
     put16(header,116,0); put32(header,120,1); put32(header,124,0);
     put16(header,128,0x1000); put32(header,132,1); put32(header,136,112);
+    update_dex_checksum(header);
     return header;
 }
 static void rebuild_map(std::vector<std::uint8_t>& b, std::uint32_t map_off) {
@@ -109,7 +121,10 @@ int main() {
     auto header = make_dex_header(140);
     const auto valid = dex.inspect_header(header);
     assert(valid.header_valid && valid.version == "035");
-    assert(valid.sections_valid);
+    assert(valid.checksum_valid && valid.sections_valid);
+    auto checksum_bad = make_dex_header(140); checksum_bad[139] ^= 0x5a;
+    const auto bad_checksum = dex.inspect_header(checksum_bad);
+    assert(bad_checksum.header_valid && !bad_checksum.checksum_valid);
 
     header = make_dex_header(160);
     put32(header, 56, 1); put32(header, 60, 112); put32(header, 52, 116); put32(header,104,44); put32(header,108,116); rebuild_map(header,116);
@@ -148,9 +163,10 @@ int main() {
     put32(header,52,120); put32(header,112,148); put32(header,116,0);
     put32(header,120,2); put16(header,124,0); put32(header,128,1); put32(header,132,0);
     put16(header,136,0x1000); put32(header,140,1); put32(header,144,120);
+    update_dex_checksum(header);
     const auto dex041 = dex.inspect_header(header,148);
     assert(dex041.header_valid && dex041.version=="041" && dex041.header_size==120);
-    assert(dex041.sections_valid);
+    assert(dex041.sections_valid && dex041.checksum_valid);
 
     header = make_dex_header(112);
     header[0] = 'x';

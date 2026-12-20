@@ -13,6 +13,11 @@ std::uint32_t r32(const std::vector<std::uint8_t>& b, std::size_t p) {
 std::uint16_t r16(const std::vector<std::uint8_t>& b, std::size_t p) {
  return static_cast<std::uint16_t>(b[p]) | static_cast<std::uint16_t>(b[p+1]<<8);
 }
+std::uint32_t adler32(const std::vector<std::uint8_t>& b, std::size_t begin, std::size_t end) {
+ constexpr std::uint32_t mod=65521; std::uint32_t a=1, sum=0;
+ for(std::size_t i=begin;i<end;++i){ a=(a+b[i])%mod; sum=(sum+a)%mod; }
+ return (sum<<16)|a;
+}
 struct Table { const char* name; std::size_t size_pos, off_pos; std::uint32_t width; std::uint16_t type; };
 }
 DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uint64_t actual_file_size) const {
@@ -43,6 +48,10 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
  }
  if(limit>b.size()) { out.warnings.emplace_back("The supplied DEX bytes do not cover the declared file/container size."); return out; }
  out.header_valid=true;
+ const auto checksum_begin=static_cast<std::size_t>(base+12);
+ const auto checksum_end=static_cast<std::size_t>(base+out.file_size);
+ out.checksum_valid=checksum_end<=b.size() && adler32(b,checksum_begin,checksum_end)==r32(b,static_cast<std::size_t>(base)+8);
+ if(!out.checksum_valid) out.warnings.emplace_back("DEX Adler-32 checksum does not match the file contents.");
  constexpr std::array<Table,6> tables{{
   {"string_ids",56,60,4,1},{"type_ids",64,68,4,2},{"proto_ids",72,76,12,3},
   {"field_ids",80,84,8,4},{"method_ids",88,92,8,5},{"class_defs",96,100,32,6}}};
