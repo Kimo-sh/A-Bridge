@@ -11,6 +11,15 @@ namespace {
 bool starts_with(const std::string& value, const std::string& prefix) {
     return value.size() >= prefix.size() && value.compare(0, prefix.size(), prefix) == 0;
 }
+bool is_dex_entry(const std::string& name) {
+    if (name == "classes.dex") return true;
+    if (name.size() <= 11 || name.compare(0,7,"classes") != 0 || !name.ends_with(".dex")) return false;
+    const auto digits_end=name.size()-4;
+    if (digits_end<=7) return false;
+    for(std::size_t i=7;i<digits_end;++i)
+        if(name[i]<'0' || name[i]>'9') return false;
+    return true;
+}
 bool is_supported_abi(const std::string& abi) {
     static constexpr std::array<const char*, 4> supported{"arm64-v8a", "armeabi-v7a", "x86_64", "x86"};
     return std::any_of(supported.begin(), supported.end(), [&abi](const char* candidate) { return abi == candidate; });
@@ -72,7 +81,7 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
             else report.warnings.emplace_back("Manifest could not be read or exceeded the 4 MiB inspection limit.");
             report.warnings.insert(report.warnings.end(), report.manifest.warnings.begin(), report.manifest.warnings.end());
         }
-        if (starts_with(name,"classes") && name.size()>6 && name.ends_with(".dex")) {
+        if (is_dex_entry(name)) {
             report.dex_files.push_back(name);
             std::vector<std::uint8_t> header;
             std::uint64_t actual_size=0;
