@@ -12,9 +12,9 @@ std::filesystem::path environment_path(const char* name) {
     return std::filesystem::path(value);
 }
 
-bool is_regular_file(const std::filesystem::path& path) {
+bool is_regular_file_checked(const std::filesystem::path& path) {
     std::error_code error;
-    return std::filesystem::is_regular_file(path, error) && !error;
+    return std::filesystem::is_regular_file_checked(path, error) && !error;
 }
 
 } // namespace
@@ -44,8 +44,8 @@ AndroidEmulatorDiscovery discover_android_emulator(
     result.sdk_root_configured = true;
     result.emulator_executable = result.sdk_root / "emulator" / "emulator.exe";
     result.adb_executable = result.sdk_root / "platform-tools" / "adb.exe";
-    result.emulator_found = is_regular_file(result.emulator_executable);
-    result.adb_found = is_regular_file(result.adb_executable);
+    result.emulator_found = is_regular_file_checked(result.emulator_executable);
+    result.adb_found = is_regular_file_checked(result.adb_executable);
     result.ready = result.emulator_found && result.adb_found;
 
     if (result.ready) {
