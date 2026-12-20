@@ -1,5 +1,6 @@
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <iostream>
