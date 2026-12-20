@@ -42,7 +42,7 @@ Isolated runtime process / VM
 Windows host integration and application manager
 ```
 
-## Components and status
+## Runtime host strategy\n\nSee [ART Host Strategy](ART_HOST_STRATEGY.md) for the recommended Windows host plus isolated Android guest approach and its feasibility gates. This is research only; no guest runtime is integrated.\n\n## Components and status
 
 ### APK Inspector — prototype source implemented
 Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifest, validates DEX headers and bounded map-list structure, and identifies common native ABI directories. It does not execute package content.
