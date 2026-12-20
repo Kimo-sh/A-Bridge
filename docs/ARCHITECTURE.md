@@ -14,7 +14,7 @@ Archive bounds and entry enumeration
    |
    +--> AndroidManifest.xml --> AXML decoder --> package / SDK / permissions
    |
-   +--> classes*.dex --------> DEX fixed-header validation
+   +--> classes*.dex --------> DEX header and map-list validation
    |
    +--> lib/<abi>/*.so ------> native ABI inventory
    |
@@ -45,13 +45,13 @@ Windows host integration and application manager
 ## Components and status
 
 ### APK Inspector — prototype source implemented
-Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifest, validates DEX fixed headers, and identifies common native ABI directories. It does not execute package content.
+Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifest, validates DEX headers and bounded map-list structure, and identifies common native ABI directories. It does not execute package content.
 
 ### Manifest Parser — initial AXML decoder
 Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before being treated as production-ready.
 
-### DEX Analyzer — fixed-header validation
-Checks DEX magic/version, header size, endian tag, declared file size, and bounds of the six fixed-size identifier tables plus the data section. It does not yet validate the map list, variable-size data sections, cross-references, decode instructions, or execute bytecode.
+### DEX Analyzer — structural validation prototype
+Checks standard DEX versions 035–040 and the 120-byte DEX 041 container header, container bounds, fixed-size identifier-table bounds/alignment, link/data bounds, and bounded map-list entries (including ordering, duplicate types, and fixed-size section consistency). DEX payload reads are capped at 128 MiB. Variable-size data items, full cross-references, instruction decoding, checksums/signatures, and bytecode execution remain unimplemented.
 
 ### ART Integration — research only
 Investigate runtime build requirements, runtime dependencies, system services, garbage collection, threading, and licensing. No ART runtime is currently included.
