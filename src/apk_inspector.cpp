@@ -15,10 +15,9 @@ bool is_supported_abi(const std::string& abi) {
     static constexpr std::array<const char*, 4> supported{"arm64-v8a", "armeabi-v7a", "x86_64", "x86"};
     return std::any_of(supported.begin(), supported.end(), [&abi](const char* candidate) { return abi == candidate; });
 }
-bool read_entry(zip_t* archive, zip_uint64_t index, std::uint64_t limit, std::vector<std::uint8_t>& out, std::uint64_t* actual_size = nullptr) {
+bool read_entry(zip_t* archive, zip_uint64_t index, std::uint64_t limit, std::vector<std::uint8_t>& out) {
     zip_stat_t st; zip_stat_init(&st);
     if (zip_stat_index(archive, index, 0, &st) != 0 || !(st.valid & ZIP_STAT_SIZE)) return false;
-    if (actual_size) *actual_size = st.size;
     if (st.size > limit || st.size > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) return false;
     zip_file_t* file = zip_fopen_index(archive, index, 0);
     if (!file) return false;
@@ -31,7 +30,6 @@ bool read_entry(zip_t* archive, zip_uint64_t index, std::uint64_t limit, std::ve
     }
     if (zip_fclose(file) != 0) { out.clear(); return false; }
     return true;
-}
 }
 bool read_prefix(zip_t* archive, zip_uint64_t index, std::size_t prefix_size, std::vector<std::uint8_t>& out, std::uint64_t* actual_size) {
     zip_stat_t st; zip_stat_init(&st);
@@ -47,7 +45,9 @@ bool read_prefix(zip_t* archive, zip_uint64_t index, std::size_t prefix_size, st
         if(got<=0) { zip_fclose(file); out.clear(); return false; }
         offset+=static_cast<std::size_t>(got);
     }
-    return zip_fclose(file)==0;
+    if(zip_fclose(file)!=0) { out.clear(); return false; }
+    return true;
+}
 }
 ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
     ApkReport report; report.file_path = apk_path;
