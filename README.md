@@ -69,3 +69,8 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## الأمان والترخيص
 ملفات APK مدخلات غير موثوقة؛ الفاحص لا ينفذ DEX ولا يحمل مكتبات APK. راجع [SECURITY.md](SECURITY.md). لم يتم اختيار ترخيص للمستودع بعد، لذلك لا تفترض أن إعادة استخدام الشيفرة متاحة دون قيود.
+
+## التواصل
+
+- **Facebook:** https://www.facebook.com/share/1CdUPA85Fz/
+- **WhatsApp:** يُضاف الرابط هنا عند توفير رابط الحساب أو الرقم المخصص للنشر.
