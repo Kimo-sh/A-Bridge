@@ -1,4 +1,4 @@
-# A-Bridge Roadmap
+# AstraBridge Roadmap
 
 This roadmap distinguishes source code from verified behavior. A checkbox is not complete merely because a file was uploaded; build and test evidence is required.
 
@@ -16,15 +16,18 @@ This roadmap distinguishes source code from verified behavior. A checkbox is not
 - [x] Validate fixed DEX header fields.
 - [x] Detect common native ABI folders.
 - [x] Add initial unit tests.
-- [x] Add a synthetic AXML fixture and DEX malformed-table test.\n- [ ] Add real APK fixtures with expected metadata.
+- [x] Add a synthetic AXML fixture and DEX malformed-table test.
+- [ ] Add real APK fixtures with expected metadata.
 - [ ] Fuzz AXML and archive parsing.
 - [ ] Verify duplicate entries, malformed offsets, and integer-overflow cases.
 - [ ] Publish passing CI evidence.
 
 ## Phase 2 — Static analysis
-- [x] Validate fixed-size DEX identifier-table offsets and bounds.\n- [ ] Validate DEX map list, variable-size data sections, and all cross-references.
+- [x] Validate fixed-size DEX identifier-table offsets and bounds.
+- [ ] Validate DEX map list, variable-size data sections, and all cross-references.
 - [ ] Inspect class, method, string, and type identifiers safely.
-- [x] Add an initial machine-readable JSON inspection report.\n- [ ] Stabilize the JSON schema and add compatibility/versioning tests.
+- [x] Add an initial machine-readable JSON inspection report.
+- [ ] Stabilize the JSON schema and add compatibility/versioning tests.
 - [ ] Add APK signing-certificate metadata inspection.
 - [ ] Detect native dependencies and package feature requirements.
 
