@@ -1,7 +1,7 @@
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
-#include <cassert>
+#ifdef NDEBUG\n#undef NDEBUG\n#endif\n#include <cassert>
 #include <cstdint>
 #include <iostream>
 #include <string>
