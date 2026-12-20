@@ -1,6 +1,6 @@
 # Implementation status
 
-A-Bridge is an experimental compatibility-engine research project. This repository is not an Android emulator and does not currently launch APKs.
+AstraBridge is an experimental compatibility-engine research project. This repository is not an Android emulator and does not currently launch APKs.
 
 ## Current repository baseline
 
