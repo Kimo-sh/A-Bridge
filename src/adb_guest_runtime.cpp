@@ -37,8 +37,12 @@ Proc execute(const std::filesystem::path& exe,const std::vector<std::string>& ar
  PROCESS_INFORMATION pi{};BOOL ok=CreateProcessW(exe.c_str(),buf.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW,nullptr,exe.parent_path().c_str(),&si,&pi);CloseHandle(wr);
  if(!ok){CloseHandle(rd);r.err="Could not start ADB (Win32 error "+std::to_string(GetLastError())+").";return r;}
  r.launched=true;ULONGLONG deadline=GetTickCount64()+timeout;bool done=false;
- while(!done){DWORD avail=0;if(PeekNamedPipe(rd,nullptr,0,nullptr,&avail,nullptr)&&avail){char b[4096];DWORD got=0;if(ReadFile(rd,b,static_cast<DWORD>(std::min<std::size_t>(sizeof(b),avail)),&got,nullptr)&&got&&r.out.size()<1024*1024){auto n=std::min<std::size_t>(got,1024*1024-r.out.size());r.out.append(b,n);}}
- DWORD w=WaitForSingleObject(pi.hProcess,50);if(w==WAIT_OBJECT_0)done=true;else if(w==WAIT_FAILED||GetTickCount64()>=deadline){TerminateProcess(pi.hProcess,ERROR_TIMEOUT);WaitForSingleObject(pi.hProcess,3000);r.err="ADB command timed out.";done=true;}}
+ bool process_done=false;
+ while(!done){DWORD avail=0;BOOL pipe_ok=PeekNamedPipe(rd,nullptr,0,nullptr,&avail,nullptr);
+  if(pipe_ok&&avail){char b[4096];DWORD got=0;if(ReadFile(rd,b,static_cast<DWORD>(std::min<std::size_t>(sizeof(b),avail)),&got,nullptr)&&got){const auto room=r.out.size()<1024*1024?1024*1024-r.out.size():0;const auto keep=std::min<std::size_t>(got,room);if(keep)r.out.append(b,keep);}}
+  DWORD w=WaitForSingleObject(pi.hProcess,50);if(w==WAIT_OBJECT_0)process_done=true;else if(w==WAIT_FAILED||(!process_done&&GetTickCount64()>=deadline)){TerminateProcess(pi.hProcess,ERROR_TIMEOUT);WaitForSingleObject(pi.hProcess,3000);r.err="ADB command timed out.";process_done=true;}
+  if(process_done){DWORD remaining=0;if(!PeekNamedPipe(rd,nullptr,0,nullptr,&remaining,nullptr)||remaining==0)done=true;}
+ }
  GetExitCodeProcess(pi.hProcess,&r.code);CloseHandle(pi.hThread);CloseHandle(pi.hProcess);CloseHandle(rd);return r;
 }
 bool adb_path(std::filesystem::path& p,std::string& why){auto d=discover_android_emulator();if(!d.adb_found){why=d.detail;return false;}p=d.adb_executable;return true;}
@@ -48,7 +52,9 @@ bool one_emulator(const std::string& listing,std::string& serial,std::string& wh
 }
 bool package_ok(const std::string& p){
  if(p.empty()||p.size()>255)return false;bool start=true;
- for(unsigned char c:p){if(c=='.'){if(start)return false;start=true;}else if(start){if(!std::isalpha(c)&&c!='_')return false;start=false;}else if(!std::isalnum(c)&&c!='_')return false;}
+ for(unsigned char c:p){if(c=='.'){if(start)return false;start=true;}
+  else if(start){if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||c=='_'))return false;start=false;}
+  else if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'))return false;}
  return !start;
 }
 RuntimeResult checked(const Proc& p,const std::string& what){if(!p.launched)return fail("adb_launch_failed",p.err);if(p.code!=0)return fail("adb_command_failed",what+" failed: "+p.out);return {true,"ok",what+" completed inside the Android guest."};}
