@@ -45,6 +45,7 @@ void print_json(const abridge::ApkReport& r) {
         std::cout << (i?", ":"") << "{\"path\":\"" << json_escape(d.path)
                   << "\",\"header_valid\":" << (d.header.header_valid?"true":"false")
                   << ",\"version\":\"" << json_escape(d.header.version)
+                  << ",\"checksum_valid\":" << (d.header.checksum_valid?"true":"false")
                   << "\",\"sections_valid\":" << (d.header.sections_valid?"true":"false")
                   << ",\"classes\":" << d.header.class_count
                   << ",\"methods\":" << d.header.method_count << "}";
