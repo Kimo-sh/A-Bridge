@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <iterator>
 
 namespace {
 constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
@@ -72,13 +73,13 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_CREATE: {
         INITCOMMONCONTROLSEX icc{sizeof(icc),ICC_LISTVIEW_CLASSES}; InitCommonControlsEx(&icc);
         g_list=CreateWindowExW(WS_EX_CLIENTEDGE,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL,
-            12,12,660,360,hwnd,reinterpret_cast<HMENU>(ID_LIST),nullptr,nullptr);
+            12,12,660,360,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
         LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=630;
         ListView_InsertColumn(g_list,0,&col);
-        CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(ID_REFRESH),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(ID_INSTALL),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(ID_LAUNCH),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(ID_STOP),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_REFRESH)),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INSTALL)),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LAUNCH)),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
         g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
         refresh(); return 0;
     }
