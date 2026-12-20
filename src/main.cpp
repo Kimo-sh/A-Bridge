@@ -20,24 +20,21 @@ int print_host_info(bool json) {
     const bool amd64 = info.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64;
     const bool firmware_virtualization = IsProcessorFeaturePresent(21) != 0;
     const bool hypervisor_present = IsProcessorFeaturePresent(34) != 0;
-    const abridge::AdbGuestRuntimeBackend backend;
-    const auto runtime = backend.query();
     if (json) {
         std::cout << "{\n  \"host_os\": \"Windows\",\n  \"architecture\": \"" << (amd64 ? "x64" : "other")
                   << "\",\n  \"firmware_virtualization_enabled\": " << (firmware_virtualization ? "true" : "false")
                   << ",\n  \"hypervisor_present\": " << (hypervisor_present ? "true" : "false")
                   << ",\n  \"runtime_backend_integrated\": true"
-                  << ",\n  \"runtime_backend_available\": " << (runtime.backend_available ? "true" : "false")
-                  << ",\n  \"guest_running\": " << (runtime.guest_running ? "true" : "false") << "\n}\n";
+                  << ",\n  \"runtime_backend_available\": false"
+                  << ",\n  \"guest_running\": false\n}\n";
     } else {
         std::cout << "Wizky host capability report\n"
                   << "Host OS: Windows\n"
-                  << "Architecture: " << (amd64 ? "x64" : "unsupported") << '\n'
-                  << "Firmware virtualization enabled: " << (firmware_virtualization ? "yes" : "no") << '\n'
-                  << "Hypervisor detected: " << (hypervisor_present ? "yes" : "no") << '\n'
-                  << "Android runtime backend: ADB emulator bridge (experimental)\n"
-                  << "ADB backend available: " << (runtime.backend_available ? "yes" : "no") << '\n'
-                  << "Android guest running: " << (runtime.guest_running ? "yes" : "no") << '\n';
+                  << "Architecture: " << (amd64 ? "x64" : "unsupported") << '\\n'
+                  << "Firmware virtualization enabled: " << (firmware_virtualization ? "yes" : "no") << '\\n'
+                  << "Hypervisor detected: " << (hypervisor_present ? "yes" : "no") << '\\n'
+                  << "Android runtime backend: ADB emulator bridge (experimental)\\n"
+                  << "Runtime status: use --runtime-info for live ADB detection\\n";
     }
     return amd64 ? 0 : 2;
 #else
