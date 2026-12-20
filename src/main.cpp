@@ -143,7 +143,7 @@ int main(int argc,char* argv[]) {
     if (argc >= 2 && std::string(argv[1]) == "--emulator-info") {
         if (argc == 2) return print_emulator_info(false);
         if (argc == 3 && std::string(argv[2]) == "--json") return print_emulator_info(true);
-        std::cerr << "Usage: wizky --emulator-info [--json]\\n";
+        std::cerr << "Usage: wizky --emulator-info [--json]\n";
         return 2;
     }
     if (argc >= 2 && std::string(argv[1]) == "--runtime-info") {
