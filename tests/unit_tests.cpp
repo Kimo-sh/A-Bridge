@@ -57,7 +57,7 @@ static std::vector<std::uint8_t> make_manifest() {
 static std::vector<std::uint8_t> make_dex_header(std::uint32_t file_size) {
     if (file_size < 140) file_size = 140;
     std::vector<std::uint8_t> header(file_size, 0);
-    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\\n';
+    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\n';
     header[4]='0'; header[5]='3'; header[6]='5'; header[7]=0;
     put32(header,32,file_size); put32(header,36,112); put32(header,40,0x12345678);
     put32(header,52,112); put32(header,112,2);
@@ -121,7 +121,7 @@ int main() {
     const auto bad_table = dex.inspect_header(header);
     assert(bad_table.header_valid && !bad_table.sections_valid);
     header = std::vector<std::uint8_t>(148, 0);
-    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\\n';
+    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\n';
     header[4]='0'; header[5]='4'; header[6]='1'; header[7]=0;
     put32(header,32,148); put32(header,36,120); put32(header,40,0x12345678);
     put32(header,52,120); put32(header,112,148); put32(header,116,0);
