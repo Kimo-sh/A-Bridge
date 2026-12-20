@@ -85,7 +85,9 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
             const auto limit = std::min(max_dex_size, remaining_inspection_bytes);
             if (read_entry(archive, i, limit, dex_bytes)) {
                 remaining_inspection_bytes -= static_cast<std::uint64_t>(dex_bytes.size());
-                report.dex_details.push_back({name, dex_analyzer.inspect_header(dex_bytes, dex_bytes.size())});
+                auto dex_info = dex_analyzer.inspect_header(dex_bytes, dex_bytes.size());
+                report.warnings.insert(report.warnings.end(), dex_info.warnings.begin(), dex_info.warnings.end());
+                report.dex_details.push_back({name, std::move(dex_info)});
             } else {
                 DexInfo invalid;
                 invalid.warnings.emplace_back(remaining_inspection_bytes == 0

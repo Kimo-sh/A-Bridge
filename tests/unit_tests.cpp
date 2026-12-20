@@ -199,8 +199,11 @@ int main() {
     assert(fixture != nullptr);
     const auto manifest_bytes = make_manifest();
     const auto dex_bytes = make_dex_header(140);
+    auto bad_dex_bytes = dex_bytes;
+    bad_dex_bytes.back() ^= 0x5a;
     add_zip_entry(fixture, "AndroidManifest.xml", manifest_bytes);
     add_zip_entry(fixture, "classes.dex", dex_bytes);
+    add_zip_entry(fixture, "classes2.dex", bad_dex_bytes);
     assert(zip_close(fixture) == 0);
 
     abridge::ApkInspector inspector;
@@ -208,9 +211,13 @@ int main() {
     assert(apk_report.archive_opened && apk_report.has_manifest && apk_report.manifest.parsed);
     assert(apk_report.manifest.package_name == "org.example.demo");
     assert(std::none_of(apk_report.warnings.begin(), apk_report.warnings.end(), [](const std::string& w){ return w.find("Duplicate AndroidManifest.xml") != std::string::npos; }));
-    assert(apk_report.dex_details.size() == 1);
+    assert(apk_report.dex_details.size() == 2);
     assert(apk_report.dex_details.front().header.header_valid);
     assert(apk_report.dex_details.front().header.sections_valid);
+    assert(apk_report.dex_details.front().header.checksum_valid);
+    assert(!apk_report.dex_details.back().header.checksum_valid);
+    assert(std::any_of(apk_report.warnings.begin(), apk_report.warnings.end(),
+        [](const std::string& w){ return w.find("Adler-32 checksum") != std::string::npos; }));
     std::filesystem::remove(fixture_path);
     std::cout << "Wizky unit tests passed.\n";
 }
