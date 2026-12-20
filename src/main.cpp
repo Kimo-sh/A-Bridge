@@ -30,6 +30,14 @@ void print_json(const abridge::ApkReport& r) {
               << "\",\n  \"permissions\": [";
     for(std::size_t i=0;i<r.manifest.permissions.size();++i)
         std::cout << (i?", ":"") << "\"" << json_escape(r.manifest.permissions[i]) << "\"";
+    std::cout << "],\n  \"components\": [";
+    for(std::size_t i=0;i<r.manifest.components.size();++i) {
+        const auto& c=r.manifest.components[i];
+        std::cout << (i?", ":"") << "{\"type\":\"" << json_escape(c.type)
+                  << "\",\"name\":\"" << json_escape(c.name)
+                  << "\",\"exported_present\":" << (c.exported_present?"true":"false")
+                  << ",\"exported\":" << (c.exported?"true":"false") << "}";
+    }
     std::cout << "],\n  \"dex\": [";
     for(std::size_t i=0;i<r.dex_details.size();++i) {
         const auto& d=r.dex_details[i];
