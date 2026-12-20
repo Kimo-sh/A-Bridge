@@ -41,7 +41,7 @@ if(BUILD_TESTING)
 
         add_test(NAME wizky_host_info_json COMMAND wizky --host-info --json)
         set_tests_properties(wizky_host_info_json PROPERTIES
-            PASS_REGULAR_EXPRESSION "\"runtime_backend_integrated\": false")
+            PASS_REGULAR_EXPRESSION "\"runtime_backend_integrated\": true")
     endif()
 
     add_test(NAME wizky_runtime_info_text COMMAND wizky --runtime-info)
