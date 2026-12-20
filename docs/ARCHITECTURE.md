@@ -1,8 +1,8 @@
-# AstraBridge Architecture
+# Wizky Architecture
 
 ## Design principle
 
-AstraBridge is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
+Wizky is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
 
 ## Package inspection pipeline
 
@@ -79,4 +79,4 @@ Future package inventory, runtime configuration, logs, lifecycle management, and
 
 ## Compatibility truth
 
-Host architecture and APK guest ABI are separate dimensions. A Windows ARM64 build does not automatically run ARM64 Android native libraries, and an x64 Windows build does not automatically run x86_64 Android libraries. The runtime must explicitly implement and test each claimed combination.
+Host architecture and APK guest ABI are separate dimensions. Wizky currently targets Windows x64 only; Android guest ABI support is a separate future milestone. The runtime must explicitly implement and test each claimed combination.
