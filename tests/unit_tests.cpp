@@ -93,6 +93,13 @@ int main() {
     put32(header, 56, 1); put32(header, 60, 111);
     const auto bad_table = dex.inspect_header(header);
     assert(bad_table.header_valid && !bad_table.sections_valid);
+    header = make_dex_header(112);
+    header[6] = '1'; // DEX 041 uses a different container header and is not supported yet.
+    const auto dex041 = dex.inspect_header(header);
+    assert(!dex041.header_valid);
+    assert(!dex041.warnings.empty());
+
+    header = make_dex_header(112);
     header[0] = 'x';
     assert(!dex.inspect_header(header).header_valid);
 
