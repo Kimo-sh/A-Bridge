@@ -131,3 +131,23 @@ ctest --test-dir build -C Release --output-on-failure
 
 - **Facebook:** https://www.facebook.com/share/1CdUPA85Fz/
 - **WhatsApp:** https://wa.me/213696346514?s=t
+
+
+## ADB runtime controls (Windows x64)
+
+Start the Android guest and check its ADB state:
+
+```powershell
+.\build\Release\wizky.exe --runtime-start "Your_AVD_Name"
+.\build\Release\wizky.exe --runtime-info --json
+```
+
+With exactly one online emulator connected, install an APK, launch its package, and stop the guest:
+
+```powershell
+.\build\Release\wizky.exe --install-apk "C:\Apps\sample.apk"
+.\build\Release\wizky.exe --launch-app "com.example.sample"
+.\build\Release\wizky.exe --runtime-stop
+```
+
+ADB operations fail closed if zero or multiple emulator devices are online. Installation and launch occur inside the Android guest; Wizky does not execute APK code on Windows. This is an early ADB integration prototype, not a native Android runtime or a guarantee of app compatibility. A configured Windows x64 Android SDK, valid AVD and working hardware acceleration are required.

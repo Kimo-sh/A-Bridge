@@ -134,11 +134,11 @@ int print_runtime_action(const std::string& action,const std::string& argument =
     else if(action=="stop") result=backend.stop();
     else if(action=="install") result=backend.install_apk(argument);
     else if(action=="launch") result=backend.launch_app(argument);
-    else { std::cerr << "Unknown runtime action.\\n"; return 2; }
-    std::cout << "Wizky runtime " << action << "\\n"
-              << "Success: " << (result.success?"yes":"no") << '\\n'
-              << "Code: " << result.code << '\\n'
-              << result.message << '\\n';
+    else { std::cerr << "Unknown runtime action." << std::endl; return 2; }
+    std::cout << "Wizky runtime " << action << std::endl
+              << "Success: " << (result.success?"yes":"no") << std::endl
+              << "Code: " << result.code << std::endl
+              << result.message << std::endl;
     return result.success?0:1;
 }
 int print_runtime_info(bool json) {
@@ -201,7 +201,7 @@ int main(int argc,char* argv[]) {
     bool json=false;
     std::string path;
     if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
-        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n       wizky --emulator-info [--json]\n       wizky --emulator-start <avd-name>\n";
+        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n       wizky --runtime-info [--json]\n       wizky --emulator-info [--json]\n       wizky --emulator-start <avd-name>\n       wizky --runtime-start <avd-name>\n       wizky --runtime-stop\n       wizky --install-apk <path>\n       wizky --launch-app <package>\n";
         return 0;
     }
     if(argc==2) path=argv[1];
