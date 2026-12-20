@@ -1,84 +1,90 @@
 # A-Bridge
 
-**A-Bridge** is an experimental, open-source hybrid Android compatibility and translation engine for Windows.
+**A-Bridge** is an experimental, open-source hybrid Android compatibility research engine for Windows 10/11, targeting x64 and ARM64 hosts.
 
-Its long-term goal is to investigate the components required to inspect Android packages and, eventually, host selected Android application workloads on Windows through a combination of Android runtime integration and compatibility layers.
+Its long-term goal is to investigate a practical route to running selected Android application workloads on Windows by combining suitable AOSP components with Windows-facing compatibility layers.
 
-> **Status: early prototype.** A-Bridge does not currently run Android applications. The first milestone is package inspection, not execution. The code in this repository is an initial, untested scaffold.
+> **Status: early development.** A-Bridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. Runtime compatibility is a multi-stage research and engineering effort.
 
-## Goals
+## Implemented in source
 
-- Target Windows 10/11 on x64 and ARM64.
-- Use a hybrid architecture: reuse suitable Android Open Source Project (AOSP) components where practical, while developing independent Windows-facing compatibility layers.
-- Start with safe, read-only APK inspection.
-- Keep CPU architecture, Android runtime, native ABI, framework APIs, and graphics compatibility as separate engineering concerns.
+- C++20 command-line APK inspector using libzip.
+- ZIP entry inspection with a 100,000-entry limit.
+- Android binary XML (AXML) manifest decoder for package name, version fields, SDK declarations, and declared permissions.
+- DEX fixed-header validation and basic header metadata.
+- Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
+- Basic unit-test executable and Windows CI workflow (CI results must be checked in GitHub Actions).
 
-## Current prototype
+These features are source-level implementation and have not yet been confirmed by a successful Windows CI run. The manifest decoder is a first implementation and needs broader real-world APK fixtures, including edge cases and fuzz testing.
 
-The first module, **APK Inspector**, reads an APK as a ZIP archive and reports:
-- Whether `AndroidManifest.xml` is present.
-- DEX files found in the package.
-- Native library ABI folders found under `lib/`.
+## Not implemented
 
-It does not parse the binary Android manifest yet, execute DEX, load native libraries, or install applications.
+- Running or installing APKs.
+- Executing DEX bytecode or hosting ART.
+- Android Framework, Binder, or system services.
+- Bionic/JNI compatibility or native library loading.
+- CPU instruction translation.
+- OpenGL ES/Vulkan translation.
+- Application lifecycle manager or sandbox runtime.
 
-## Planned architecture
+## Architecture
 
-1. **APK Inspector** — package structure and metadata.
-2. **Manifest Parser** — decode binary XML and extract package metadata.
-3. **DEX Analyzer** — inspect DEX headers and code metadata.
-4. **ART Integration** — investigate hosting or adapting Android Runtime components.
-5. **Android API Bridge** — map selected Android framework APIs to host services.
-6. **Native Bridge** — investigate JNI, Bionic, and guest ABI compatibility.
-7. **Graphics Bridge** — investigate OpenGL ES/Vulkan interoperability.
-8. **Application Manager** — manage packages and runtime sessions.
+1. **APK Inspector** — safely enumerates archive entries and reads bounded metadata.
+2. **Manifest Parser** — decodes Android binary XML (AXML).
+3. **DEX Analyzer** — validates the fixed DEX header; it does not interpret or execute bytecode.
+4. **Runtime/ART Research** — investigate feasibility and dependencies before implementation.
+5. **Android API Bridge** — implement only explicitly supported framework contracts.
+6. **Native Bridge** — research JNI, Bionic, guest ABI, and process boundaries.
+7. **Graphics Bridge** — research Vulkan/OpenGL ES and Windows surface integration.
+8. **Application Manager** — future package and runtime lifecycle management.
 
-CPU instruction translation alone is insufficient: Android applications also depend on framework APIs, system services, Bionic, JNI, runtime behavior, and graphics interfaces.
+CPU translation alone is not Android compatibility. Applications also depend on runtime behavior, framework APIs, system services, native libraries, graphics, media, input, storage, and package lifecycle semantics.
 
-## Repository layout
+## Build on Windows
 
-```text
-A-Bridge/
-├── CMakeLists.txt
-├── include/abridge/apk_inspector.h
-├── src/
-│   ├── apk_inspector.cpp
-│   └── main.cpp
-├── docs/ARCHITECTURE.md
-└── ROADMAP.md
-```
-
-## Build prerequisites
-
+Requirements:
 - Windows 10/11
-- CMake 3.20 or newer
-- A C++20 compiler (Visual Studio 2022 recommended)
-- libzip development package available through your package manager or CMake toolchain
+- Visual Studio 2022 with C++ workload
+- CMake 3.20+
+- vcpkg
 
-Example with vcpkg:
+The repository includes a vcpkg manifest for libzip.
 
 ```powershell
-vcpkg install libzip:x64-windows
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
+
+For an ARM64 host build, use `-A ARM64` with an installed ARM64-capable Visual Studio toolchain.
 
 Run the inspector:
 
 ```powershell
-.uildReleaseabridge.exe path	oapplication.apk
+.uildReleaseabridge.exe C:path	oapp.apk
 ```
 
-The exact executable path can vary by generator and build configuration.
+## Repository layout
 
-## Safety
+```text
+include/abridge/       Public C++ interfaces
+src/                   Implementation
+tests/                 Unit tests
+docs/                  Architecture and runtime plans
+.github/workflows/     Windows CI
+CMakeLists.txt         Build configuration
+vcpkg.json             Dependency manifest
+ROADMAP.md             Delivery roadmap
+```
 
-APK files are untrusted input. The initial inspector treats packages as archives and does not execute their contents. Do not add execution or native loading to the inspector. Future runtime components must be isolated and designed with explicit security boundaries.
+## Security
+
+APK files are untrusted input. The inspector reads archive metadata and bounded manifest/DEX header data only. It never executes DEX or loads native libraries. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Issues and pull requests are welcome. Please include the Windows version, host architecture, compiler, CMake version, and reproduction steps when reporting build problems.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report the exact Windows version, host architecture, compiler, CMake version, APK sample characteristics, and logs for reproducible issues.
 
 ## License
 
-No license has been selected yet. Until a license file is added, all rights remain with the copyright holder; do not assume the code is available for unrestricted reuse.
+A license has not yet been selected. Until a license is added, do not assume the repository code is available for unrestricted reuse.
