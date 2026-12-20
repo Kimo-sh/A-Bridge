@@ -1,3 +1,4 @@
+#include "abridge/apk_inspector.h"
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
@@ -7,6 +8,8 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <filesystem>
+#include <zip.h>
 #include <string>
 #include <vector>
 
@@ -86,6 +89,15 @@ static void rebuild_map(std::vector<std::uint8_t>& b, std::uint32_t map_off) {
         const auto p=map_off+4+i*12;
         put16(b,p,entries[i].type); put16(b,p+2,0);
         put32(b,p+4,entries[i].count); put32(b,p+8,entries[i].off);
+    }
+}
+
+static void add_zip_entry(zip_t* archive, const char* name, const std::vector<std::uint8_t>& bytes) {
+    zip_source_t* source = zip_source_buffer(archive, bytes.data(), bytes.size(), 0);
+    assert(source != nullptr);
+    if (zip_file_add(archive, name, source, ZIP_FL_ENC_UTF_8) < 0) {
+        zip_source_free(source);
+        assert(false && "Unable to add ZIP fixture entry");
     }
 }
 
