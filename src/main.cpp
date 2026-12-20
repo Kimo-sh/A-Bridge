@@ -1,8 +1,39 @@
 #include "abridge/apk_inspector.h"
 #include <iostream>
 #include <string>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 namespace {
+int print_host_info(bool json) {
+#ifdef _WIN32
+    SYSTEM_INFO info{};
+    GetNativeSystemInfo(&info);
+    const bool amd64 = info.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64;
+    const bool firmware_virtualization = IsProcessorFeaturePresent(21) != 0;
+    const bool hypervisor_present = IsProcessorFeaturePresent(34) != 0;
+    if (json) {
+        std::cout << "{\n  \"host_os\": \"Windows\",\n  \"architecture\": \"" << (amd64 ? "x64" : "other")
+                  << "\",\n  \"firmware_virtualization_enabled\": " << (firmware_virtualization ? "true" : "false")
+                  << ",\n  \"hypervisor_present\": " << (hypervisor_present ? "true" : "false")
+                  << ",\n  \"runtime_backend_ready\": false\n}\n";
+    } else {
+        std::cout << "Wizky host capability report\n"
+                  << "Host OS: Windows\n"
+                  << "Architecture: " << (amd64 ? "x64" : "unsupported") << '\n'
+                  << "Firmware virtualization enabled: " << (firmware_virtualization ? "yes" : "no") << '\n'
+                  << "Hypervisor detected: " << (hypervisor_present ? "yes" : "no") << '\n'
+                  << "Android runtime backend: not integrated\n";
+    }
+    return amd64 ? 0 : 2;
+#else
+    if (json) std::cout << "{\n  \"host_os\": \"unsupported\",\n  \"runtime_backend_ready\": false\n}\n";
+    else std::cout << "Host capability detection is currently implemented for Windows only.\n";
+    return 2;
+#endif
+}
 std::string json_escape(const std::string& value) {
     std::string out;
     for(unsigned char c:value) {
@@ -61,10 +92,16 @@ void print_json(const abridge::ApkReport& r) {
 }
 }
 int main(int argc,char* argv[]) {
+    if (argc >= 2 && std::string(argv[1]) == "--host-info") {
+        if (argc == 2) return print_host_info(false);
+        if (argc == 3 && std::string(argv[2]) == "--json") return print_host_info(true);
+        std::cerr << "Usage: wizky --host-info [--json]\n";
+        return 2;
+    }
     bool json=false;
     std::string path;
     if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
-        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n";
+        std::cout << "Wizky APK Inspector 0.3\nUsage: wizky <path-to-apk> [--json]\n       wizky --host-info [--json]\n";
         return 0;
     }
     if(argc==2) path=argv[1];
