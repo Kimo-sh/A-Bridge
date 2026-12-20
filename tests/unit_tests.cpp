@@ -142,6 +142,14 @@ static void add_zip_entry(zip_t* archive, const char* name, const std::vector<st
 }
 
 int main() {
+    // Independent SHA-1 known-answer test (FIPS 180-4): SHA1("abc").
+    const std::vector<std::uint8_t> sha1_abc{'a', 'b', 'c'};
+    const std::array<std::uint8_t, 20> sha1_abc_expected{
+        0xa9,0x99,0x3e,0x36,0x47,0x06,0x81,0x6a,0xba,0x3e,
+        0x25,0x71,0x78,0x50,0xc2,0x6c,0x9c,0xd0,0xd8,0x9d
+    };
+    assert(test_sha1(sha1_abc, 0, sha1_abc.size()) == sha1_abc_expected);
+
     abridge::DexAnalyzer dex;
     auto header = make_dex_header(140);
     const auto valid = dex.inspect_header(header);
