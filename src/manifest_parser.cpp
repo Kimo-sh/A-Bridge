@@ -8,7 +8,7 @@
 namespace abridge {
 namespace {
 constexpr std::uint16_t kXml = 0x0003, kStringPool = 0x0001, kStartElement = 0x0102;
-constexpr std::uint8_t kTypeString = 0x03, kTypeIntDec = 0x10, kTypeIntHex = 0x11;
+constexpr std::uint8_t kTypeString = 0x03, kTypeIntDec = 0x10, kTypeIntHex = 0x11, kTypeIntBoolean = 0x12;
 
 std::uint16_t u16(const std::vector<std::uint8_t>& b, std::size_t p) {
     return static_cast<std::uint16_t>(b[p] | (static_cast<std::uint16_t>(b[p+1]) << 8));
@@ -101,6 +101,9 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
                 out.warnings.emplace_back("AXML attribute table is out of bounds."); return out;
             }
             const std::string element=nameIndex<strings.size()?strings[nameIndex]:"";
+            const bool is_component=element=="activity" || element=="activity-alias" || element=="service" || element=="receiver" || element=="provider";
+            ManifestComponent component;
+            if(is_component) component.type=element;
             for(std::uint16_t i=0;i<attrCount;++i) {
                 const auto a=attrs+static_cast<std::size_t>(i)*attrSize;
                 const auto n=u32(bytes,a+4);
@@ -118,8 +121,16 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
                     else if(name=="targetSdkVersion") out.target_sdk=value;
                 } else if(element=="uses-permission" || element=="uses-permission-sdk-23" || element=="uses-permission-sdk-m") {
                     if(name=="name" && !value.empty()) out.permissions.push_back(value);
+                } else if(element=="application" && name=="label") {
+                    out.application_label=value;
+                }
+                if(is_component && name=="name") component.name=value;
+                if(is_component && name=="exported" && dataType==kTypeIntBoolean) {
+                    component.exported_present=true;
+                    component.exported=(data!=0);
                 }
             }
+            if(is_component && !component.name.empty()) out.components.push_back(std::move(component));
         }
         pos+=size;
     }
