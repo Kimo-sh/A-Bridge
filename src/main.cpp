@@ -2,13 +2,69 @@
 #include <iostream>
 #include <string>
 
-int main(int argc, char* argv[]) {
-    if (argc != 2 || std::string(argv[1])=="--help" || std::string(argv[1])=="-h") {
-        std::cout << "A-Bridge APK Inspector (experimental)\nUsage: abridge <path-to-apk>\n";
-        return argc==2 ? 0 : 2;
+namespace {
+std::string json_escape(const std::string& value) {
+    std::string out;
+    for(unsigned char c:value) {
+        switch(c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default: if(c<0x20) out += '?'; else out += static_cast<char>(c);
+        }
+    }
+    return out;
+}
+void print_json(const abridge::ApkReport& r) {
+    std::cout << "{\n  \"file\": \"" << json_escape(r.file_path.string())
+              << "\",\n  \"archive_opened\": " << (r.archive_opened?"true":"false")
+              << ",\n  \"manifest_present\": " << (r.has_manifest?"true":"false")
+              << ",\n  \"manifest_parsed\": " << (r.manifest.parsed?"true":"false")
+              << ",\n  \"package\": \"" << json_escape(r.manifest.package_name)
+              << "\",\n  \"version_name\": \"" << json_escape(r.manifest.version_name)
+              << "\",\n  \"version_code\": \"" << json_escape(r.manifest.version_code)
+              << "\",\n  \"min_sdk\": \"" << json_escape(r.manifest.min_sdk)
+              << "\",\n  \"target_sdk\": \"" << json_escape(r.manifest.target_sdk)
+              << "\",\n  \"permissions\": [";
+    for(std::size_t i=0;i<r.manifest.permissions.size();++i)
+        std::cout << (i?", ":"") << "\"" << json_escape(r.manifest.permissions[i]) << "\"";
+    std::cout << "],\n  \"dex\": [";
+    for(std::size_t i=0;i<r.dex_details.size();++i) {
+        const auto& d=r.dex_details[i];
+        std::cout << (i?", ":"") << "{\"path\":\"" << json_escape(d.path)
+                  << "\",\"header_valid\":" << (d.header.header_valid?"true":"false")
+                  << ",\"version\":\"" << json_escape(d.header.version)
+                  << "\",\"classes\":" << d.header.class_count
+                  << ",\"methods\":" << d.header.method_count << "}";
+    }
+    std::cout << "],\n  \"native_abis\": [";
+    for(std::size_t i=0;i<r.native_abis.size();++i)
+        std::cout << (i?", ":"") << "\"" << json_escape(r.native_abis[i]) << "\"";
+    std::cout << "],\n  \"warnings\": [";
+    for(std::size_t i=0;i<r.warnings.size();++i)
+        std::cout << (i?", ":"") << "\"" << json_escape(r.warnings[i]) << "\"";
+    std::cout << "]\n}\n";
+}
+}
+int main(int argc,char* argv[]) {
+    bool json=false;
+    std::string path;
+    if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
+        std::cout << "A-Bridge APK Inspector 0.2\nUsage: abridge <path-to-apk> [--json]\n";
+        return 0;
+    }
+    if(argc==2) path=argv[1];
+    else if(argc==3 && std::string(argv[2])=="--json") { path=argv[1]; json=true; }
+    else if(argc==3 && std::string(argv[1])=="--json") { path=argv[2]; json=true; }
+    else {
+        std::cerr << "Usage: abridge <path-to-apk> [--json]\n";
+        return 2;
     }
     const abridge::ApkInspector inspector;
-    const auto report=inspector.inspect(argv[1]);
+    const auto report=inspector.inspect(path);
+    if(json) { print_json(report); return report.archive_opened?0:1; }
     std::cout << "A-Bridge APK Inspector 0.2\nFile: " << report.file_path.string()
               << "\nArchive opened: " << (report.archive_opened?"yes":"no") << '\n';
     if(!report.archive_opened) {
@@ -25,25 +81,18 @@ int main(int argc, char* argv[]) {
         if(!m.target_sdk.empty()) std::cout << "Target Android SDK: " << m.target_sdk << '\n';
         std::cout << "Permissions (" << m.permissions.size() << "):\n";
         for(const auto& p:m.permissions) std::cout << "  - " << p << '\n';
-    } else {
-        std::cout << "Manifest metadata: unavailable (binary XML decoding may have failed)\n";
-    }
+    } else std::cout << "Manifest metadata: unavailable\n";
     std::cout << "DEX files (" << report.dex_files.size() << "):\n";
     for(const auto& d:report.dex_details) {
         std::cout << "  - " << d.path << ": ";
-        if(d.header.header_valid) {
-            std::cout << "valid header, version " << d.header.version
-                      << ", classes " << d.header.class_count
-                      << ", methods " << d.header.method_count << '\n';
-        } else {
-            std::cout << "invalid/unreadable header\n";
-            for(const auto& w:d.header.warnings) std::cout << "      warning: " << w << '\n';
-        }
+        if(d.header.header_valid)
+            std::cout << "valid header, version " << d.header.version << ", classes " << d.header.class_count << ", methods " << d.header.method_count << '\n';
+        else std::cout << "invalid/unreadable header\n";
     }
     std::cout << "Native ABIs:";
     if(report.native_abis.empty()) std::cout << " none";
     for(const auto& abi:report.native_abis) std::cout << ' ' << abi;
     std::cout << '\n';
     for(const auto& w:report.warnings) std::cerr << "Warning: " << w << '\n';
-    return report.has_manifest ? 0 : 3;
+    return report.has_manifest?0:3;
 }
