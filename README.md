@@ -62,7 +62,7 @@ For an ARM64 host build, use `-A ARM64` with an installed ARM64-capable Visual S
 Run the inspector:
 
 ```powershell
-.\build\Release\abridge.exe C:\path\to\app.apk
+.\build\Release\astrabridge.exe C:\path\to\app.apk
 ```
 
 ## Repository layout
