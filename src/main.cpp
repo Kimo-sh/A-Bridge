@@ -148,19 +148,19 @@ int print_runtime_info(bool json) {
         std::cout << "{\n  \"backend\": \"" << json_escape(info.backend_name)
                   << "\",\n  \"host_architecture\": \"" << json_escape(info.host_architecture)
                   << "\",\n  \"state\": \"" << abridge::to_string(info.state)
-                  << "\",\n  \"backend_available\": false"
-                  << ",\n  \"guest_running\": false"
-                  << ",\n  \"apk_execution_enabled\": false"
+                  << "\",\n  \"backend_available\": " << (info.backend_available ? "true" : "false")
+                  << ",\n  \"guest_running\": " << (info.guest_running ? "true" : "false")
+                  << ",\n  \"apk_execution_enabled\": " << (info.guest_running ? "true" : "false")
                   << ",\n  \"detail\": \"" << json_escape(info.detail) << "\"\n}\n";
     } else {
-        std::cout << "Wizky Android guest runtime status\n"
-                  << "Guest backend: " << info.backend_name << '\n'
-                  << "Host architecture: " << info.host_architecture << '\n'
-                  << "State: " << abridge::to_string(info.state) << '\n'
-                  << "Backend available: no\n"
-                  << "Guest running: no\n"
-                  << "APK execution: disabled\n"
-                  << info.detail << '\n';
+        std::cout << "Wizky Android guest runtime status" << std::endl
+                  << "Guest backend: " << info.backend_name << std::endl
+                  << "Host architecture: " << info.host_architecture << std::endl
+                  << "State: " << abridge::to_string(info.state) << std::endl
+                  << "Backend available: " << (info.backend_available ? "yes" : "no") << std::endl
+                  << "Guest running: " << (info.guest_running ? "yes" : "no") << std::endl
+                  << "APK execution: " << (info.guest_running ? "available via ADB" : "waiting for guest") << std::endl
+                  << info.detail << std::endl;
     }
     return 0;
 }
