@@ -10,7 +10,7 @@ Its long-term goal is to investigate a practical route to running selected Andro
 
 - C++20 command-line APK inspector using libzip.
 - ZIP entry inspection with a 100,000-entry limit.
-- Android binary XML (AXML) manifest decoder for package name, version fields, SDK declarations, and declared permissions.
+- Android binary XML (AXML) manifest decoder for package/version fields, SDK declarations, declared permissions, application label, and component declarations.
 - DEX fixed-header validation, fixed-size identifier-table bounds checks, and basic header metadata.
 - Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
 - Human-readable and JSON inspection reports.\n- Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
