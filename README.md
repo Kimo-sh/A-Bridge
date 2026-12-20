@@ -1,55 +1,49 @@
-# AstraBridge
+# Wizky
 
-**AstraBridge** is an experimental, open-source hybrid Android compatibility research engine for Windows 10/11, targeting x64 and ARM64 hosts.
+**Wizky** is an experimental hybrid Android-application compatibility project for **Windows 10/11 x64**.
 
-Its long-term goal is to investigate a practical route to running selected Android application workloads on Windows by combining suitable AOSP components with Windows-facing compatibility layers.
+## فكرة المشروع
 
-> **Status: early development.** AstraBridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. DEX entries are read with a 128 MiB safety ceiling for structural checks. Runtime compatibility is a multi-stage research and engineering effort.
+الهدف هو بناء طبقة تشغيل وتوافق تسمح بتشغيل تطبيقات Android على Windows x64، مع الاستفادة من مكونات Android المناسبة بدلاً من إعادة اختراع النظام بالكامل. الفكرة ليست مجرد تحويل ملف APK أو ترجمة تعليمات المعالج؛ فالتوافق الحقيقي يحتاج إلى بيئة Android Runtime، وواجهات Android Framework، والخدمات، ومكتبات JNI/Bionic، والرسوميات والصوت والإدخال وإدارة دورة حياة التطبيق.
 
-## Implemented in source
+التصميم المقترح تدريجياً:
+1. **Wizky Inspector:** فحص APK بأمان واستخراج معلومات الحزمة وManifest وDEX والمكتبات الأصلية.
+2. **Runtime feasibility:** إعداد نموذج أولي لبيئة Android معزولة يمكن التحكم بها من Windows.
+3. **Compatibility bridge:** بناء واجهات الربط بين Windows وبيئة Android، ثم اختبار JNI والخدمات والرسوميات.
+4. **App manager:** تثبيت التطبيقات وتشغيلها وإيقافها وعرض السجلات وإدارة الملفات والنوافذ.
 
-- C++20 command-line APK inspector using libzip.
-- ZIP entry inspection with a 100,000-entry limit.
-- Android binary XML (AXML) manifest decoder for package/version fields, SDK declarations, declared permissions, application label, and component declarations.
-- DEX 035/037/038/039/040 header validation, DEX 041 container-header validation, fixed-size identifier-table bounds checks, and bounded map-list consistency checks.
-- Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
-- Human-readable and JSON inspection reports.
-- Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
+**الحالة الحالية بوضوح:** Wizky لا يشغّل تطبيقات Android بعد. الموجود حالياً هو نموذج أولي لفحص APK وتحليل بعض بيانات Manifest وDEX. تشغيل APK فعلياً هو الهدف المستقبلي وليس ميزة منجزة.
 
-These features are source-level implementation and have not yet been confirmed by a successful Windows CI run. The manifest decoder is a first implementation and needs broader real-world APK fixtures, including edge cases and fuzz testing.
+## نسبة التقدم
 
-## Not implemented
+<details>
+<summary>تقدير التقدم العام: 20%</summary>
 
-- Running or installing APKs.
-- Executing DEX bytecode or hosting ART.
-- Android Framework, Binder, or system services.
-- Bionic/JNI compatibility or native library loading.
-- CPU instruction translation.
-- OpenGL ES/Vulkan translation.
-- Application lifecycle manager or sandbox runtime.
+هذه نسبة تقديرية هندسية من نطاق المشروع الكامل، وليست نسبة نجاح الاختبارات أو جاهزية المنتج. أُنجزت قاعدة المستودع، وأداة فحص APK، وتحليل أولي للـManifest وDEX، واختبارات أولية. ما زال الجزء الأكبر، وخصوصاً بيئة التشغيل وجسر التوافق، غير منفذ.
+</details>
 
-## Architecture
+## ما يعمل حالياً
+- أداة CLI مكتوبة بـ C++20.
+- تعداد محتويات APK عبر libzip مع حدود لعدد الملفات وحجم القراءة.
+- قراءة AndroidManifest.xml بصيغة Android Binary XML واستخراج بيانات أساسية مثل اسم الحزمة والإصدار وبعض معلومات SDK والأذونات والمكوّنات.
+- فحص بنية ترويسة DEX وجداولها الثابتة وبعض بيانات map-list.
+- التعرف على مجلدات ABI الشائعة داخل APK.
+- تقارير نصية وJSON.
+- اختبارات وحدات وتكامل أولية.
+- GitHub Actions للبناء والاختبار على Windows x64 فقط.
 
-1. **APK Inspector** — safely enumerates archive entries and reads bounded metadata.
-2. **Manifest Parser** — decodes Android binary XML (AXML).
-3. **DEX Analyzer** — validates the DEX header, fixed-size tables, and bounded map-list structure; it does not decode or execute bytecode.
-4. **Runtime/ART Research** — investigate feasibility and dependencies before implementation.
-5. **Android API Bridge** — implement only explicitly supported framework contracts.
-6. **Native Bridge** — research JNI, Bionic, guest ABI, and process boundaries.
-7. **Graphics Bridge** — research Vulkan/OpenGL ES and Windows surface integration.
-8. **Application Manager** — future package and runtime lifecycle management.
+## ما لم يُنفذ بعد
+- تشغيل APK أو تنفيذ DEX.
+- دمج Android Runtime (ART) أو بيئة Android ضيف معزولة.
+- Android Framework وBinder وخدمات النظام.
+- توافق JNI وBionic وتحميل المكتبات الأصلية.
+- ترجمة تعليمات CPU أو ربط الرسوميات والصوت والإدخال.
+- مدير تثبيت وتشغيل ودورة حياة التطبيقات.
+- حزمة تثبيت وإصدار قابل للتوزيع.
 
-CPU translation alone is not Android compatibility. Applications also depend on runtime behavior, framework APIs, system services, native libraries, graphics, media, input, storage, and package lifecycle semantics.
+## البناء على Windows x64
 
-## Build on Windows
-
-Requirements:
-- Windows 10/11
-- Visual Studio 2022 with C++ workload
-- CMake 3.20+
-- vcpkg
-
-The repository includes a vcpkg manifest for libzip.
+المتطلبات: Windows 10/11 x64، Visual Studio 2022 مع C++، CMake 3.20+ وvcpkg.
 
 ```powershell
 cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
@@ -57,35 +51,20 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-For an ARM64 host build, use `-A ARM64` with an installed ARM64-capable Visual Studio toolchain.
-
-Run the inspector:
+تشغيل الفاحص:
 
 ```powershell
-.\build\Release\astrabridge.exe C:\path\to\app.apk
+.\build\Release\wizky.exe C:\path\to\app.apk
+.\build\Release\wizky.exe C:\path\to\app.apk --json
 ```
 
-## Repository layout
+## هيكل المستودع
+- `include/abridge/`: واجهات C++.
+- `src/`: التنفيذ.
+- `tests/`: الاختبارات.
+- `docs/`: التصميم وخطة بيئة التشغيل.
+- `.github/workflows/`: فحوص البناء الآلية.
+- `ROADMAP.md`: مراحل التطوير.
 
-```text
-include/abridge/       Public C++ interfaces
-src/                   Implementation
-tests/                 Unit tests
-docs/                  Architecture and runtime plans
-.github/workflows/     Windows CI
-CMakeLists.txt         Build configuration
-vcpkg.json             Dependency manifest
-ROADMAP.md             Delivery roadmap
-```
-
-## Security
-
-APK files are untrusted input. The inspector reads archive metadata and bounded manifest and DEX structural data only (DEX entries are limited to 128 MiB). It never executes DEX or loads native libraries. See [SECURITY.md](SECURITY.md).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report the exact Windows version, host architecture, compiler, CMake version, APK sample characteristics, and logs for reproducible issues.
-
-## License
-
-A license has not yet been selected. Until a license is added, do not assume the repository code is available for unrestricted reuse.
+## الأمان والترخيص
+ملفات APK مدخلات غير موثوقة؛ الفاحص لا ينفذ DEX ولا يحمل مكتبات APK. راجع [SECURITY.md](SECURITY.md). لم يتم اختيار ترخيص للمستودع بعد، لذلك لا تفترض أن إعادة استخدام الشيفرة متاحة دون قيود.
