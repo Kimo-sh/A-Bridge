@@ -67,7 +67,16 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
    for(std::uint32_t i=0;i<count;++i){
     std::size_t p=static_cast<std::size_t>(mo+4+static_cast<std::uint64_t>(i)*12);
     auto type=r16(b,p),unused=r16(b,p+2); auto n=r32(b,p+4),off=r32(b,p+8);
-    if(unused||!n||(type==0?off!=base:(off<minoff||off>=limit))||off%4|| (i&&off<=prev)||!types.insert(type).second){mapok=false;break;}
+    std::uint32_t alignment=1;
+    switch(type){
+      case 0x0000: case 0x0001: case 0x0002: case 0x0003: case 0x0004:
+      case 0x0005: case 0x0006: case 0x0007: case 0x0008:
+      case 0x1000: case 0x1001: case 0x1002: case 0x1003:
+      case 0x2001: case 0x2006: alignment=4; break;
+      default: alignment=1; break;
+    }
+    if(unused||!n||(type==0?off!=base:(off<minoff||off>=limit))||
+       off%alignment||(i&&off<=prev)||!types.insert(type).second){mapok=false;break;}
     prev=off;
     if(type==0) hasheader=n==1&&off==base;
     if(type==0x1000) hasmap=n==1&&off==mo;
