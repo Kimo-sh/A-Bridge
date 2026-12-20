@@ -73,4 +73,4 @@ ctest --test-dir build -C Release --output-on-failure
 ## التواصل
 
 - **Facebook:** https://www.facebook.com/share/1CdUPA85Fz/
-- **WhatsApp:** يُضاف الرابط هنا عند توفير رابط الحساب أو الرقم المخصص للنشر.
+- **WhatsApp:** https://wa.me/213696346514?s=t
