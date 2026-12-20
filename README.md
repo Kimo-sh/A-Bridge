@@ -62,7 +62,7 @@ For an ARM64 host build, use `-A ARM64` with an installed ARM64-capable Visual S
 Run the inspector:
 
 ```powershell
-.uildReleaseabridge.exe C:path	oapp.apk
+.\build\Release\abridge.exe C:\path\to\app.apk
 ```
 
 ## Repository layout
