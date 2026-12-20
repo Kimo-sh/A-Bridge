@@ -125,6 +125,11 @@ int main() {
     put32(header, 108, 145);
     assert(!dex.inspect_header(header, 160).sections_valid);
 
+    header = make_dex_header(180);
+    put32(header,112,3);
+    put16(header,140,0x2002); put16(header,142,0); put32(header,144,1); put32(header,148,153);
+    assert(dex.inspect_header(header,180).sections_valid); // string_data_item may be byte-aligned.
+
     header = make_dex_header(160);
     put32(header, 52, 159); // map_list must point inside the file and be aligned.
     assert(!dex.inspect_header(header, 160).sections_valid);
