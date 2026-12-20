@@ -21,8 +21,8 @@ else()
     target_compile_options(abridge_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(abridge src/main.cpp)
-target_link_libraries(abridge PRIVATE abridge_core)
+add_executable(astrabridge src/main.cpp)
+target_link_libraries(astrabridge PRIVATE abridge_core)
 
 include(CTest)
 if(BUILD_TESTING)
