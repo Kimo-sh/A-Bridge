@@ -77,9 +77,9 @@ int main() {
     assert(unaligned_table.header_valid && !unaligned_table.sections_valid);
 
     header = make_dex_header(160);
-    put32(header, 104, 16); put32(header, 108, 152);
+    put32(header, 104, 16); put32(header, 108, 144);
     assert(dex.inspect_header(header, 160).sections_valid);
-    put32(header, 108, 153);
+    put32(header, 108, 145);
     assert(!dex.inspect_header(header, 160).sections_valid);
 
     header = make_dex_header(160);
