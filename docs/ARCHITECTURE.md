@@ -51,7 +51,7 @@ Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifes
 Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before being treated as production-ready.
 
 ### DEX Analyzer — structural validation prototype
-Checks standard DEX versions 035–040 and the 120-byte DEX 041 container header, container bounds, fixed-size identifier-table bounds/alignment, link/data bounds, and bounded map-list entries (including ordering, duplicate types, and fixed-size section consistency). DEX payload reads are capped at 128 MiB. Variable-size data items, full cross-references, instruction decoding, checksums/signatures, and bytecode execution remain unimplemented.
+Checks standard DEX versions 035–040 and the 120-byte DEX 041 container header, container bounds, fixed-size identifier-table bounds/alignment, link/data bounds, and bounded map-list entries (including ordering, duplicate types, and fixed-size section consistency). It verifies the DEX SHA-1 signature field and Adler-32 checksum. DEX payload reads are capped at 128 MiB. Variable-size data items, full cross-references, instruction decoding, and bytecode execution remain unimplemented.
 
 ### ART Integration — research only
 Investigate runtime build requirements, runtime dependencies, system services, garbage collection, threading, and licensing. No ART runtime is currently included.
