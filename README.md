@@ -1,10 +1,10 @@
-# A-Bridge
+# AstraBridge
 
-**A-Bridge** is an experimental, open-source hybrid Android compatibility research engine for Windows 10/11, targeting x64 and ARM64 hosts.
+**AstraBridge** is an experimental, open-source hybrid Android compatibility research engine for Windows 10/11, targeting x64 and ARM64 hosts.
 
 Its long-term goal is to investigate a practical route to running selected Android application workloads on Windows by combining suitable AOSP components with Windows-facing compatibility layers.
 
-> **Status: early development.** A-Bridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. Runtime compatibility is a multi-stage research and engineering effort.
+> **Status: early development.** AstraBridge does not currently install or run Android applications. The repository currently contains a read-only APK inspection prototype. Runtime compatibility is a multi-stage research and engineering effort.
 
 ## Implemented in source
 
@@ -13,7 +13,8 @@ Its long-term goal is to investigate a practical route to running selected Andro
 - Android binary XML (AXML) manifest decoder for package/version fields, SDK declarations, declared permissions, application label, and component declarations.
 - DEX fixed-header validation, fixed-size identifier-table bounds checks, and basic header metadata.
 - Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
-- Human-readable and JSON inspection reports.\n- Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
+- Human-readable and JSON inspection reports.
+- Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
 
 These features are source-level implementation and have not yet been confirmed by a successful Windows CI run. The manifest decoder is a first implementation and needs broader real-world APK fixtures, including edge cases and fuzz testing.
 
