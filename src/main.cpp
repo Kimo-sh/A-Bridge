@@ -1,4 +1,5 @@
-#include "abridge/apk_inspector.h"\n#include "abridge/guest_runtime.h"
+#include "abridge/apk_inspector.h"
+#include "abridge/guest_runtime.h"
 #include <iostream>
 #include <string>
 #ifdef _WIN32
