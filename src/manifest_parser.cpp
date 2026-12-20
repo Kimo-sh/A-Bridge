@@ -71,7 +71,9 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
     std::vector<std::string> strings;
     std::size_t pos=8;
     while(pos+8<=total) {
-        const auto type=u16(bytes,pos), header=u16(bytes,pos+2), size=u32(bytes,pos+4);
+        const auto type=u16(bytes,pos);
+        const auto header=u16(bytes,pos+2);
+        const auto size=u32(bytes,pos+4);
         if(size<8 || header<8 || size>total-pos || header>size) {
             out.warnings.emplace_back("Malformed AXML chunk bounds."); return out;
         }
@@ -101,7 +103,10 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
             const std::string element=nameIndex<strings.size()?strings[nameIndex]:"";
             for(std::uint16_t i=0;i<attrCount;++i) {
                 const auto a=attrs+static_cast<std::size_t>(i)*attrSize;
-                const auto n=u32(bytes,a+4), raw=u32(bytes,a+8), dataType=bytes[a+15], data=u32(bytes,a+16);
+                const auto n=u32(bytes,a+4);
+                const auto raw=u32(bytes,a+8);
+                const auto dataType=bytes[a+15];
+                const auto data=u32(bytes,a+16);
                 const std::string name=n<strings.size()?strings[n]:"";
                 const std::string value=value_text(dataType,data,strings,raw);
                 if(element=="manifest") {
