@@ -40,23 +40,7 @@ bool read_entry(zip_t* archive, zip_uint64_t index, std::uint64_t limit, std::ve
     if (zip_fclose(file) != 0) { out.clear(); return false; }
     return true;
 }
-bool read_prefix(zip_t* archive, zip_uint64_t index, std::size_t prefix_size, std::vector<std::uint8_t>& out, std::uint64_t* actual_size) {
-    zip_stat_t st; zip_stat_init(&st);
-    if (zip_stat_index(archive,index,0,&st)!=0 || !(st.valid & ZIP_STAT_SIZE)) return false;
-    if (actual_size) *actual_size=st.size;
-    if (st.size<prefix_size) return false;
-    zip_file_t* file=zip_fopen_index(archive,index,0);
-    if (!file) return false;
-    out.resize(prefix_size);
-    std::size_t offset=0;
-    while(offset<prefix_size) {
-        const auto got=zip_fread(file,out.data()+offset,prefix_size-offset);
-        if(got<=0) { zip_fclose(file); out.clear(); return false; }
-        offset+=static_cast<std::size_t>(got);
-    }
-    if(zip_fclose(file)!=0) { out.clear(); return false; }
-    return true;
-}
+
 }
 ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
     ApkReport report; report.file_path = apk_path;
