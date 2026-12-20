@@ -13,7 +13,7 @@ Its long-term goal is to investigate a practical route to running selected Andro
 - Android binary XML (AXML) manifest decoder for package name, version fields, SDK declarations, and declared permissions.
 - DEX fixed-header validation and basic header metadata.
 - Detection of common Android native ABI folders: `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
-- Basic unit-test executable and Windows CI workflow (CI results must be checked in GitHub Actions).
+- Human-readable and JSON inspection reports.\n- Basic unit tests and a Windows x64/ARM64 CI workflow (CI results must be checked in GitHub Actions).
 
 These features are source-level implementation and have not yet been confirmed by a successful Windows CI run. The manifest decoder is a first implementation and needs broader real-world APK fixtures, including edge cases and fuzz testing.
 
