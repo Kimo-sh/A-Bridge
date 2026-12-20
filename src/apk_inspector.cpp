@@ -83,13 +83,14 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
         }
         if (is_dex_entry(name)) {
             report.dex_files.push_back(name);
-            std::vector<std::uint8_t> header;
-            std::uint64_t actual_size=0;
-            if (read_prefix(archive,i,112,header,&actual_size)) {
-                report.dex_details.push_back({name,dex_analyzer.inspect_header(header,actual_size)});
+            std::vector<std::uint8_t> dex_bytes;
+            constexpr std::uint64_t max_dex_size = 128u * 1024u * 1024u;
+            if (read_entry(archive, i, max_dex_size, dex_bytes)) {
+                report.dex_details.push_back({name, dex_analyzer.inspect_header(dex_bytes, dex_bytes.size())});
             } else {
-                DexInfo invalid; invalid.warnings.emplace_back("DEX header could not be read.");
-                report.dex_details.push_back({name,std::move(invalid)});
+                DexInfo invalid;
+                invalid.warnings.emplace_back("DEX could not be read or exceeded the 128 MiB inspection limit.");
+                report.dex_details.push_back({name, std::move(invalid)});
             }
         }
         if (starts_with(name,"lib/")) {
