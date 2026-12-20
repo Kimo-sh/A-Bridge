@@ -32,5 +32,10 @@ jobs:
         run: cmake -S . -B build -A ${{ matrix.arch }} -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DBUILD_TESTING=ON
       - name: Build
         run: cmake --build build --config Release
-      - name: Test
+      - name: Test (x64 runner)
+        if: matrix.arch == 'x64'
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: ARM64 execution test note
+        if: matrix.arch == 'ARM64'
+        shell: pwsh
+        run: Write-Host "ARM64 binaries are cross-compiled on this x64 runner; execution tests require a native ARM64 Windows runner."
