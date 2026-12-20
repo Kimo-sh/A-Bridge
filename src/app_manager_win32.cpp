@@ -1,0 +1,119 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <commctrl.h>
+#include <commdlg.h>
+#include "abridge/adb_guest_runtime.h"
+#include <string>
+#include <vector>
+#include <algorithm>
+
+namespace {
+constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
+HWND g_list=nullptr, g_status=nullptr;
+std::vector<std::string> g_packages;
+
+std::wstring widen(const std::string& s) {
+    if(s.empty()) return {};
+    const int n=MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),nullptr,0);
+    if(n<=0) return L"(invalid text)";
+    std::wstring out(static_cast<std::size_t>(n),L'\0');
+    MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),out.data(),n);
+    return out;
+}
+void status(const std::string& s) { SetWindowTextW(g_status,widen(s).c_str()); }
+void refresh() {
+    ListView_DeleteAllItems(g_list); g_packages.clear();
+    abridge::AdbGuestRuntimeBackend backend;
+    const auto r=backend.list_apps();
+    if(!r.success) { status("Cannot list apps: "+r.code+" — "+r.message); return; }
+    std::size_t p=0;
+    while(p<r.message.size()) {
+        const auto e=r.message.find_first_of("\r\n",p);
+        const auto line=r.message.substr(p,e==std::string::npos?e:e-p);
+        if(line.rfind("package:",0)==0) {
+            const auto name=line.substr(8);
+            if(!name.empty()) g_packages.push_back(name);
+        }
+        if(e==std::string::npos) break;
+        p=e+1;
+    }
+    std::sort(g_packages.begin(),g_packages.end());
+    g_packages.erase(std::unique(g_packages.begin(),g_packages.end()),g_packages.end());
+    for(std::size_t i=0;i<g_packages.size();++i) {
+        LVITEMW item{}; item.mask=LVIF_TEXT; item.iItem=static_cast<int>(i);
+        const auto name=widen(g_packages[i]); item.pszText=const_cast<wchar_t*>(name.c_str());
+        ListView_InsertItem(g_list,&item);
+    }
+    status("Installed third-party apps: "+std::to_string(g_packages.size())+". Requires exactly one online emulator.");
+}
+std::string selected() {
+    const int i=ListView_GetNextItem(g_list,-1,LVNI_SELECTED);
+    return i>=0 && static_cast<std::size_t>(i)<g_packages.size()?g_packages[static_cast<std::size_t>(i)]:std::string{};
+}
+void install() {
+    wchar_t path[32768]{};
+    OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=GetParent(g_list);
+    ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
+    ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
+    ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+    if(!GetOpenFileNameW(&ofn)) return;
+    abridge::AdbGuestRuntimeBackend backend;
+    const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
+    if(n<=1) { status("Invalid APK path encoding."); return; }
+    std::string utf8(static_cast<std::size_t>(n-1),'\0');
+    WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
+    const auto r=backend.install_apk(utf8);
+    status(std::string("Install: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message);
+    if(r.success) refresh();
+}
+LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
+    switch(msg) {
+    case WM_CREATE: {
+        INITCOMMONCONTROLSEX icc{sizeof(icc),ICC_LISTVIEW_CLASSES}; InitCommonControlsEx(&icc);
+        g_list=CreateWindowExW(WS_EX_CLIENTEDGE,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL,
+            12,12,660,360,hwnd,reinterpret_cast<HMENU>(ID_LIST),nullptr,nullptr);
+        LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=630;
+        ListView_InsertColumn(g_list,0,&col);
+        CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(ID_REFRESH),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(ID_INSTALL),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(ID_LAUNCH),nullptr,nullptr);
+        CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(ID_STOP),nullptr,nullptr);
+        g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
+        refresh(); return 0;
+    }
+    case WM_COMMAND:
+        switch(LOWORD(wp)) {
+        case ID_REFRESH: refresh(); return 0;
+        case ID_INSTALL: install(); return 0;
+        case ID_LAUNCH: {
+            const auto pkg=selected(); if(pkg.empty()) { status("Select an application first."); return 0; }
+            abridge::AdbGuestRuntimeBackend backend; const auto r=backend.launch_app(pkg);
+            status(std::string("Launch ")+pkg+": "+(r.success?"success — ":"failed — ")+r.code+" "+r.message); return 0;
+        }
+        case ID_STOP: {
+            if(MessageBoxW(hwnd,L"Stop the connected Android emulator?",L"Wizky",MB_YESNO|MB_ICONWARNING)!=IDYES) return 0;
+            abridge::AdbGuestRuntimeBackend backend; const auto r=backend.stop();
+            status(std::string("Stop: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message); refresh(); return 0;
+        }}
+        break;
+    case WM_SIZE:
+        if(g_list) MoveWindow(g_list,12,12,LOWORD(lp)-24,HIWORD(lp)-85,TRUE);
+        if(g_status) MoveWindow(g_status,12,HIWORD(lp)-38,LOWORD(lp)-24,30,TRUE);
+        return 0;
+    case WM_DESTROY: PostQuitMessage(0); return 0;
+    }
+    return DefWindowProcW(hwnd,msg,wp,lp);
+}
+}
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE, PWSTR,int show) {
+    const wchar_t cls[]=L"WizkyAppManagerWindow";
+    WNDCLASSW wc{}; wc.lpfnWndProc=window_proc; wc.hInstance=instance; wc.lpszClassName=cls;
+    wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
+    if(!RegisterClassW(&wc)) return 1;
+    HWND hwnd=CreateWindowExW(0,cls,L"Wizky — Android App Manager",WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT,CW_USEDEFAULT,700,510,nullptr,nullptr,instance,nullptr);
+    if(!hwnd) return 1;
+    ShowWindow(hwnd,show); UpdateWindow(hwnd);
+    MSG msg{}; while(GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+    return static_cast<int>(msg.wParam);
+}

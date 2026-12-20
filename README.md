@@ -133,7 +133,7 @@ ctest --test-dir build -C Release --output-on-failure
 - **WhatsApp:** https://wa.me/213696346514?s=t
 
 
-## ADB runtime controls (Windows x64)
+## واجهة مدير التطبيقات الرسومية (Windows x64)\n\nأُضيف هدف بناء مستقل باسم `wizky_manager.exe` لواجهة Win32 أولية. تعرض الحزم المثبتة، وتتيح تحديث القائمة، واختيار APK لتثبيته، وإطلاق الحزمة المحددة، وإيقاف المحاكي بعد تأكيد المستخدم. تتطلب الواجهة محاكي Android واحداً متصلاً عبر ADB؛ ولا تعرض حالياً أيقونات أو أسماء عرض أو سجلات تفصيلية، كما أن أوامر ADB تنفذ بشكل متزامن وقد تستجيب ببطء أثناء العمليات.\n\nبعد البناء على Windows x64 شغّل `build\\Release\\wizky_manager.exe`.\n\n## ADB runtime controls (Windows x64)
 
 Start the Android guest and check its ADB state:
 
