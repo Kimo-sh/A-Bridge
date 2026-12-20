@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(A-Bridge VERSION 0.2.0 DESCRIPTION "Experimental Android compatibility and translation engine for Windows" LANGUAGES CXX)
+project(AstraBridge VERSION 0.2.0 DESCRIPTION "Experimental Android compatibility and translation engine for Windows" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
