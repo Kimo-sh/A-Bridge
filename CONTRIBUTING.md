@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with A-Bridge.
+Thanks for helping with AstraBridge.
 
 ## Current scope
 
