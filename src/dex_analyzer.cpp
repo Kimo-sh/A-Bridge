@@ -2,122 +2,89 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-
+#include <set>
+#include <string>
 namespace abridge {
 namespace {
-std::uint32_t read32(const std::vector<std::uint8_t>& b, std::size_t p) {
-    return static_cast<std::uint32_t>(b[p]) |
-        (static_cast<std::uint32_t>(b[p + 1]) << 8) |
-        (static_cast<std::uint32_t>(b[p + 2]) << 16) |
-        (static_cast<std::uint32_t>(b[p + 3]) << 24);
+std::uint32_t r32(const std::vector<std::uint8_t>& b, std::size_t p) {
+ return static_cast<std::uint32_t>(b[p]) | (static_cast<std::uint32_t>(b[p+1])<<8) |
+ (static_cast<std::uint32_t>(b[p+2])<<16) | (static_cast<std::uint32_t>(b[p+3])<<24);
 }
-struct TableDef {
-    const char* name;
-    std::size_t size_pos;
-    std::size_t off_pos;
-    std::uint32_t item_size;
-};
+std::uint16_t r16(const std::vector<std::uint8_t>& b, std::size_t p) {
+ return static_cast<std::uint16_t>(b[p]) | static_cast<std::uint16_t>(b[p+1]<<8);
 }
-
-DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b,
-                                    std::uint64_t actual_file_size) const {
-    DexInfo out;
-    if (b.size() < 112) {
-        out.warnings.emplace_back("DEX header is shorter than 112 bytes.");
-        return out;
-    }
-    if (b[0] != 'd' || b[1] != 'e' || b[2] != 'x' || b[3] != '\n' || b[7] != 0) {
-        out.warnings.emplace_back("Invalid DEX magic.");
-        return out;
-    }
-
-    out.version.assign(reinterpret_cast<const char*>(b.data() + 4), 3);
-    if (out.version != "035" && out.version != "037" && out.version != "038" &&
-        out.version != "039" && out.version != "040") {
-        out.warnings.emplace_back(out.version == "041"
-            ? "DEX 041 container format is recognized but not yet supported by this analyzer."
-            : "DEX version is not in the supported version list.");
-        return out;
-    }
-
-    out.file_size = read32(b, 32);
-    out.header_size = read32(b, 36);
-    if (out.header_size != 112) {
-        out.warnings.emplace_back("Unexpected DEX header size.");
-        return out;
-    }
-    if (read32(b, 40) != 0x12345678u) {
-        out.warnings.emplace_back("Unsupported or invalid DEX endian tag.");
-        return out;
-    }
-    if (actual_file_size == 0) actual_file_size = b.size();
-    if (out.file_size < 112 || out.file_size > actual_file_size) {
-        out.warnings.emplace_back("DEX file_size is inconsistent with the archive entry size.");
-        return out;
-    }
-    out.header_valid = true;
-
-    constexpr std::array<TableDef, 6> tables{{
-        {"string_ids", 56, 60, 4}, {"type_ids", 64, 68, 4},
-        {"proto_ids", 72, 76, 12}, {"field_ids", 80, 84, 8},
-        {"method_ids", 88, 92, 8}, {"class_defs", 96, 100, 32}
-    }};
-    bool all_valid = true;
-    for (const auto& table : tables) {
-        const auto count = read32(b, table.size_pos);
-        const auto offset = read32(b, table.off_pos);
-        bool valid = true;
-        if (count == 0) {
-            valid = (offset == 0 || (offset <= out.file_size && offset % 4 == 0));
-        } else {
-            const std::uint64_t bytes_needed =
-                static_cast<std::uint64_t>(count) * table.item_size;
-            valid = offset >= 112 && offset % 4 == 0 && offset <= out.file_size &&
-                bytes_needed <= static_cast<std::uint64_t>(out.file_size - offset);
-        }
-        out.sections.push_back({table.name, count, offset, valid});
-        if (!valid) {
-            all_valid = false;
-            out.warnings.emplace_back(std::string("Invalid DEX section bounds or alignment: ") + table.name);
-        }
-    }
-
-    out.string_count = read32(b, 56);
-    out.type_count = read32(b, 64);
-    out.method_count = read32(b, 88);
-    out.class_count = read32(b, 96);
-
-    const auto link_size = read32(b, 44);
-    const auto link_off = read32(b, 48);
-    const bool link_valid = link_size == 0
-        ? link_off == 0
-        : link_off >= 112 && link_off <= out.file_size &&
-          link_size <= out.file_size - link_off;
-    if (!link_valid) {
-        all_valid = false;
-        out.warnings.emplace_back("Invalid DEX link section bounds.");
-    }
-
-    const auto map_off = read32(b, 52);
-    const bool map_valid = map_off == 0 ||
-        (map_off >= 112 && map_off < out.file_size && map_off % 4 == 0);
-    if (!map_valid) {
-        all_valid = false;
-        out.warnings.emplace_back("Invalid DEX map_list offset.");
-    }
-
-    const auto data_size = read32(b, 104);
-    const auto data_off = read32(b, 108);
-    const bool data_valid = data_size == 0
-        ? data_off == 0
-        : data_off >= 112 && data_off % 4 == 0 && data_off <= out.file_size &&
-          data_size <= out.file_size - data_off && data_size % 4 == 0;
-    if (!data_valid) {
-        all_valid = false;
-        out.warnings.emplace_back("Invalid DEX data section bounds or alignment.");
-    }
-
-    out.sections_valid = all_valid;
-    return out;
+struct Table { const char* name; std::size_t size_pos, off_pos; std::uint32_t width; std::uint16_t type; };
+}
+DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uint64_t actual_file_size) const {
+ DexInfo out;
+ if (b.size()<112) { out.warnings.emplace_back("DEX header is shorter than 112 bytes."); return out; }
+ if (b[0]!='d'||b[1]!='e'||b[2]!='x'||b[3]!='\n'||b[7]!=0) { out.warnings.emplace_back("Invalid DEX magic."); return out; }
+ out.version.assign(reinterpret_cast<const char*>(b.data()+4),3);
+ const bool v41=out.version=="041";
+ if (out.version!="035"&&out.version!="037"&&out.version!="038"&&out.version!="039"&&out.version!="040"&&!v41) {
+  out.warnings.emplace_back("DEX version is not in the supported version list."); return out;
+ }
+ const std::uint32_t hs=v41?120u:112u;
+ if(b.size()<hs) { out.warnings.emplace_back("DEX header is truncated for its declared version."); return out; }
+ out.file_size=r32(b,32); out.header_size=r32(b,36);
+ if(out.header_size!=hs) { out.warnings.emplace_back("Unexpected DEX header size for its version."); return out; }
+ if(r32(b,40)!=0x12345678u) { out.warnings.emplace_back("Unsupported or invalid DEX endian tag."); return out; }
+ if(actual_file_size==0) actual_file_size=b.size();
+ std::uint64_t limit=out.file_size, base=0;
+ if(v41) {
+  const auto container=r32(b,112); base=r32(b,116);
+  if(container==0||container>actual_file_size||base>container||out.file_size<hs||
+     out.file_size>container-base||base+hs>container) {
+   out.warnings.emplace_back("DEX 041 container_size, file_size, or header_offset is inconsistent."); return out;
+  }
+  limit=container;
+ } else if(out.file_size<hs||out.file_size>actual_file_size) {
+  out.warnings.emplace_back("DEX file_size is inconsistent with the archive entry size."); return out;
+ }
+ if(limit>b.size()) { out.warnings.emplace_back("The supplied DEX bytes do not cover the declared file/container size."); return out; }
+ out.header_valid=true;
+ constexpr std::array<Table,6> tables{{
+  {"string_ids",56,60,4,1},{"type_ids",64,68,4,2},{"proto_ids",72,76,12,3},
+  {"field_ids",80,84,8,4},{"method_ids",88,92,8,5},{"class_defs",96,100,32,6}}};
+ const std::uint64_t minoff=base+hs; bool valid=true;
+ for(const auto& t:tables) {
+  auto n=r32(b,t.size_pos), off=r32(b,t.off_pos);
+  bool ok=n==0?off==0:(off>=minoff&&off%4==0&&off<=limit&&static_cast<std::uint64_t>(n)*t.width<=limit-off);
+  out.sections.push_back({t.name,n,off,ok});
+  if(!ok){valid=false;out.warnings.emplace_back(std::string("Invalid DEX section bounds or alignment: ")+t.name);}
+ }
+ out.string_count=r32(b,56);out.type_count=r32(b,64);out.method_count=r32(b,88);out.class_count=r32(b,96);
+ auto ls=r32(b,44),lo=r32(b,48);
+ if(!(ls==0?lo==0:(lo>=minoff&&lo<=limit&&ls<=limit-lo))){valid=false;out.warnings.emplace_back("Invalid DEX link section bounds.");}
+ auto mo=r32(b,52);
+ if(mo<minoff||mo%4!=0||mo>limit||limit-mo<4){valid=false;out.warnings.emplace_back("Invalid or missing DEX map_list offset.");}
+ else {
+  auto count=r32(b,mo);
+  if(count==0||count>(limit-mo-4)/12){valid=false;out.warnings.emplace_back("DEX map_list count exceeds file bounds.");}
+  else {
+   std::set<std::uint16_t> types; std::uint64_t prev=0; bool mapok=true,hasmap=false,hasheader=false;
+   std::array<bool,6> has{};
+   for(std::uint32_t i=0;i<count;++i){
+    std::size_t p=static_cast<std::size_t>(mo+4+static_cast<std::uint64_t>(i)*12);
+    auto type=r16(b,p),unused=r16(b,p+2); auto n=r32(b,p+4),off=r32(b,p+8);
+    if(unused||!n||off<minoff||off>=limit||off%4|| (i&&off<=prev)||!types.insert(type).second){mapok=false;break;}
+    prev=off;
+    if(type==0) hasheader=n==1&&off==base;
+    if(type==0x1000) hasmap=n==1&&off==mo;
+    for(std::size_t j=0;j<tables.size();++j) if(type==tables[j].type)
+      has[j]=n==r32(b,tables[j].size_pos)&&off==r32(b,tables[j].off_pos);
+    std::uint32_t width=0;
+    switch(type){case 0:width=112;break;case 1:case 2:width=4;break;case 3:width=12;break;
+     case 4:case 5:width=8;break;case 6:width=32;break;case 7:width=4;break;case 8:width=8;break;default:break;}
+    if(width&&static_cast<std::uint64_t>(n)*width>limit-off){mapok=false;break;}
+   }
+   if(!mapok||!hasmap||!hasheader){valid=false;out.warnings.emplace_back("DEX map_list has invalid, duplicate, unordered, or inconsistent entries.");}
+   for(std::size_t j=0;j<tables.size();++j) if((r32(b,tables[j].size_pos)!=0&&!has[j])||(r32(b,tables[j].size_pos)==0&&has[j])){
+    valid=false;out.warnings.emplace_back(std::string("DEX map_list does not match header table: ")+tables[j].name);}
+  }
+ }
+ if(!v41){auto ds=r32(b,104),doo=r32(b,108);
+  if(!(ds==0?doo==0:(doo>=minoff&&doo%4==0&&doo<=limit&&ds<=limit-doo&&ds%4==0))){valid=false;out.warnings.emplace_back("Invalid DEX data section bounds or alignment.");}}
+ out.sections_valid=valid; return out;
 }
 }
