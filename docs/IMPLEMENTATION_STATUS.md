@@ -10,9 +10,9 @@ Wizky is an experimental Windows x64 Android-compatibility project. It is not an
 - C++20 command-line APK inspector using libzip.
 - ZIP entry enumeration and defensive per-entry/aggregate read limits.
 - Initial Android binary XML decoder for package/version, SDK, permissions, application label and component metadata.
-- DEX header and initial structural/map-list validation.
+- DEX header, initial structural/map-list validation, and Adler-32 checksum verification.
 - Common native ABI folder detection.
-- Text and JSON inspection reports.
+- Text and JSON inspection reports, including DEX checksum status.
 - Initial unit and APK/ZIP integration tests.
 
 ## Verification

@@ -193,7 +193,7 @@ int main() {
         (void)parser.parse(malformed);
     }
 
-    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
+    const auto fixture_path = std::filesystem::temp_directory_path() / "wizky_integration_fixture.apk";
     int zip_error = 0;
     zip_t* fixture = zip_open(fixture_path.string().c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zip_error);
     assert(fixture != nullptr);
@@ -212,5 +212,5 @@ int main() {
     assert(apk_report.dex_details.front().header.header_valid);
     assert(apk_report.dex_details.front().header.sections_valid);
     std::filesystem::remove(fixture_path);
-    std::cout << "AstraBridge unit tests passed.\n";
+    std::cout << "Wizky unit tests passed.\n";
 }
