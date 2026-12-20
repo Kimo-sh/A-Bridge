@@ -27,6 +27,7 @@ void print_json(const abridge::ApkReport& r) {
               << "\",\n  \"version_code\": \"" << json_escape(r.manifest.version_code)
               << "\",\n  \"min_sdk\": \"" << json_escape(r.manifest.min_sdk)
               << "\",\n  \"target_sdk\": \"" << json_escape(r.manifest.target_sdk)
+              << "\",\n  \"application_label\": \"" << json_escape(r.manifest.application_label)
               << "\",\n  \"permissions\": [";
     for(std::size_t i=0;i<r.manifest.permissions.size();++i)
         std::cout << (i?", ":"") << "\"" << json_escape(r.manifest.permissions[i]) << "\"";
