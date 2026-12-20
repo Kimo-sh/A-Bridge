@@ -1,8 +1,8 @@
-# ART Host Strategy for AstraBridge
+# ART Host Strategy for Wizky
 
 ## Decision status
 
-**Research recommendation — not an implemented runtime:** keep the AstraBridge control plane native on Windows, and host Android userspace in a separately isolated guest environment. Do not attempt to compile the complete Android Runtime (ART) as an ordinary Windows library for the first runnable prototype.
+**Research recommendation — not an implemented runtime:** keep the Wizky control plane native on Windows, and host Android userspace in a separately isolated guest environment. Do not attempt to compile the complete Android Runtime (ART) as an ordinary Windows library for the first runnable prototype.
 
 This is a feasibility direction, not a claim that a guest VM or Android application launch works today.
 
@@ -29,11 +29,11 @@ Potentially offers tight Windows integration, but would require substantial port
 
 Keep the launcher, package manager UI, file association, window integration, and diagnostics on Windows. Run Android userspace in an isolated guest (virtual machine or another supported virtualization boundary), then define explicit host/guest protocols for install, launch, display, input, audio, storage, and lifecycle.
 
-**Assessment:** recommended direction for the first end-to-end prototype. It reuses the Android runtime as a guest OS rather than pretending ART alone is a portable Windows library. The exact guest technology still needs a separate feasibility spike for Windows 10/11, x64/ARM64, Home/Pro editions, GPU acceleration, and nested virtualization.
+**Assessment:** recommended direction for the first end-to-end prototype. It reuses the Android runtime as a guest OS rather than pretending ART alone is a portable Windows library. The exact guest technology still needs a separate feasibility spike for Windows 10/11 x64, Home/Pro editions, GPU acceleration, and nested virtualization.
 
 ### Option C — Reuse an existing Android emulator/runtime stack
 
-Evaluate whether a supported emulator stack can provide the guest runtime while AstraBridge focuses on package inspection, orchestration, and Windows integration.
+Evaluate whether a supported emulator stack can provide the guest runtime while Wizky focuses on package inspection, orchestration, and Windows integration.
 
 **Assessment:** likely the fastest way to prove an end-to-end APK launch, but licensing, redistribution, automation, device image availability, and GPU/input integration must be reviewed before adoption.
 
@@ -68,4 +68,4 @@ A runtime milestone is complete only when CI or a reproducible test machine can:
 - shut down and clean up the guest safely;
 - pass the same scripted test on every architecture listed as supported.
 
-Until then, AstraBridge remains an APK inspection and runtime-research project, not an Android emulator.
+Until then, Wizky remains an APK inspection and runtime-research project, not an Android emulator.
