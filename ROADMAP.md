@@ -1,12 +1,12 @@
-# AstraBridge Roadmap
+# Wizky Roadmap
 
 This roadmap distinguishes source code from verified behavior. A checkbox is not complete merely because a file was uploaded; build and test evidence is required.
 
-## Phase 0 — Repository foundation
+## Current overall progress estimate — 20%\n\nThis is an engineering estimate of the full intended product, not test pass percentage. The current scope is Windows x64. The Android runtime and compatibility bridges are not implemented.\n\n## Phase 0 — Repository foundation
 - [x] Public repository and C++20/CMake project.
 - [x] libzip dependency manifest.
-- [x] Windows x64/ARM64 CI workflow definition.
-- [ ] Confirm first successful CI build on both architectures.
+- [x] Windows x64 CI workflow definition.
+- [ ] Confirm successful Windows x64 build and tests.
 
 ## Phase 1 — APK inspection prototype
 - [x] Enumerate APK ZIP entries.
