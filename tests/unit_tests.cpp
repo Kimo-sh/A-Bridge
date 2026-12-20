@@ -44,8 +44,8 @@ static std::vector<std::uint8_t> make_manifest() {
     for (std::size_t i = 0; i < offsets.size(); ++i) put32(pool, 28 + i * 4, offsets[i]);
     std::copy(pool_data.begin(), pool_data.end(), pool.begin() + 28 + strings.size() * 4);
 
-    std::vector<std::uint8_t> element(56, 0);
-    put16(element, 0, 0x0102); put16(element, 2, 16); put32(element, 4, 56);
+    std::vector<std::uint8_t> element(76, 0);
+    put16(element, 0, 0x0102); put16(element, 2, 16); put32(element, 4, 76);
     put32(element, 20, 0);
     put16(element, 24, 20); put16(element, 26, 20); put16(element, 28, 2);
     put32(element, 36, 0xffffffffu); put32(element, 40, 1); put32(element, 44, 2);
@@ -180,6 +180,7 @@ int main() {
     assert(fixture != nullptr);
     const auto manifest_bytes = make_manifest();
     const auto dex_bytes = make_dex_header(140);
+    add_zip_entry(fixture, "AndroidManifest.xml", manifest_bytes);
     add_zip_entry(fixture, "AndroidManifest.xml", manifest_bytes);
     add_zip_entry(fixture, "classes.dex", dex_bytes);
     assert(zip_close(fixture) == 0);
