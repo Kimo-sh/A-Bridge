@@ -7,10 +7,16 @@
 #include <vector>
 #include <algorithm>
 #include <iterator>
+#include <thread>
+#include <functional>
 
 namespace {
 constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
+constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
+enum class Operation { Refresh, Install, Launch, Stop };
+struct OperationResult { Operation operation; abridge::RuntimeResult result; };
 HWND g_list=nullptr, g_status=nullptr;
+HWND g_buttons[4]{};
 std::vector<std::string> g_packages;
 
 std::wstring widen(const std::string& s) {
@@ -22,51 +28,86 @@ std::wstring widen(const std::string& s) {
     return out;
 }
 void status(const std::string& s) { SetWindowTextW(g_status,widen(s).c_str()); }
-void refresh() {
-    ListView_DeleteAllItems(g_list); g_packages.clear();
-    abridge::AdbGuestRuntimeBackend backend;
-    const auto r=backend.list_apps();
-    if(!r.success) { status("Cannot list apps: "+r.code+" — "+r.message); return; }
+void set_busy(bool busy) {
+    for(HWND button:g_buttons) if(button) EnableWindow(button,busy?FALSE:TRUE);
+    if(g_list) EnableWindow(g_list,busy?FALSE:TRUE);
+}
+void run_async(HWND hwnd, Operation operation, std::function<abridge::RuntimeResult()> work) {
+    set_busy(true);
+    status("Working... The window remains responsive.");
+    std::thread([hwnd,operation,work=std::move(work)]() mutable {
+        auto* payload=new OperationResult{operation,work()};
+        if(!PostMessageW(hwnd,WM_APP_OPERATION_DONE,0,reinterpret_cast<LPARAM>(payload)))
+            delete payload;
+    }).detach();
+}
+std::vector<std::string> parse_packages(const std::string& output) {
+    std::vector<std::string> packages;
     std::size_t p=0;
-    while(p<r.message.size()) {
-        const auto e=r.message.find_first_of("\r\n",p);
-        const auto line=r.message.substr(p,e==std::string::npos?e:e-p);
+    while(p<output.size()) {
+        const auto e=output.find_first_of("\r\n",p);
+        const auto line=output.substr(p,e==std::string::npos?e:e-p);
         if(line.rfind("package:",0)==0) {
             const auto name=line.substr(8);
-            if(!name.empty()) g_packages.push_back(name);
+            if(!name.empty()) packages.push_back(name);
         }
         if(e==std::string::npos) break;
         p=e+1;
     }
-    std::sort(g_packages.begin(),g_packages.end());
-    g_packages.erase(std::unique(g_packages.begin(),g_packages.end()),g_packages.end());
-    for(std::size_t i=0;i<g_packages.size();++i) {
-        LVITEMW item{}; item.mask=LVIF_TEXT; item.iItem=static_cast<int>(i);
-        const auto name=widen(g_packages[i]); item.pszText=const_cast<wchar_t*>(name.c_str());
-        ListView_InsertItem(g_list,&item);
-    }
-    status("Installed third-party apps: "+std::to_string(g_packages.size())+". Requires exactly one online emulator.");
+    std::sort(packages.begin(),packages.end());
+    packages.erase(std::unique(packages.begin(),packages.end()),packages.end());
+    return packages;
 }
 std::string selected() {
     const int i=ListView_GetNextItem(g_list,-1,LVNI_SELECTED);
     return i>=0 && static_cast<std::size_t>(i)<g_packages.size()?g_packages[static_cast<std::size_t>(i)]:std::string{};
 }
-void install() {
+void refresh_async(HWND hwnd) {
+    run_async(hwnd,Operation::Refresh,[] {
+        abridge::AdbGuestRuntimeBackend backend;
+        return backend.list_apps();
+    });
+}
+void install(HWND hwnd) {
     wchar_t path[32768]{};
-    OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=GetParent(g_list);
+    OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
     ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
     ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
     ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
     if(!GetOpenFileNameW(&ofn)) return;
-    abridge::AdbGuestRuntimeBackend backend;
     const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
     if(n<=1) { status("Invalid APK path encoding."); return; }
     std::string utf8(static_cast<std::size_t>(n),'\0');
     WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
     utf8.resize(static_cast<std::size_t>(n-1));
-    const auto r=backend.install_apk(utf8);
-    status(std::string("Install: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message);
-    if(r.success) refresh();
+    run_async(hwnd,Operation::Install,[pathUtf8=std::move(utf8)] {
+        abridge::AdbGuestRuntimeBackend backend;
+        return backend.install_apk(pathUtf8);
+    });
+}
+void handle_operation(HWND hwnd, OperationResult* payload) {
+    const auto operation=payload->operation;
+    const auto result=std::move(payload->result);
+    delete payload;
+    set_busy(false);
+    if(operation==Operation::Refresh) {
+        ListView_DeleteAllItems(g_list); g_packages.clear();
+        if(!result.success) {
+            status("Cannot list apps: "+result.code+" — "+result.message);
+            return;
+        }
+        g_packages=parse_packages(result.message);
+        for(std::size_t i=0;i<g_packages.size();++i) {
+            LVITEMW item{}; item.mask=LVIF_TEXT; item.iItem=static_cast<int>(i);
+            const auto name=widen(g_packages[i]); item.pszText=const_cast<wchar_t*>(name.c_str());
+            ListView_InsertItem(g_list,&item);
+        }
+        status("Installed third-party apps: "+std::to_string(g_packages.size())+". Exactly one online emulator is required.");
+        return;
+    }
+    const char* action=operation==Operation::Install?"Install":operation==Operation::Launch?"Launch":"Stop";
+    status(std::string(action)+": "+(result.success?"success — ":"failed — ")+result.code+" "+result.message);
+    if(operation==Operation::Install && result.success) refresh_async(hwnd);
 }
 LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
@@ -76,26 +117,32 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             12,12,660,360,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
         LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=630;
         ListView_InsertColumn(g_list,0,&col);
-        CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_REFRESH)),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INSTALL)),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LAUNCH)),nullptr,nullptr);
-        CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
+        g_buttons[0]=CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_REFRESH)),nullptr,nullptr);
+        g_buttons[1]=CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INSTALL)),nullptr,nullptr);
+        g_buttons[2]=CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LAUNCH)),nullptr,nullptr);
+        g_buttons[3]=CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
         g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
-        refresh(); return 0;
+        refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
         switch(LOWORD(wp)) {
-        case ID_REFRESH: refresh(); return 0;
-        case ID_INSTALL: install(); return 0;
+        case ID_REFRESH: refresh_async(hwnd); return 0;
+        case ID_INSTALL: install(hwnd); return 0;
         case ID_LAUNCH: {
             const auto pkg=selected(); if(pkg.empty()) { status("Select an application first."); return 0; }
-            abridge::AdbGuestRuntimeBackend backend; const auto r=backend.launch_app(pkg);
-            status(std::string("Launch ")+pkg+": "+(r.success?"success — ":"failed — ")+r.code+" "+r.message); return 0;
+            run_async(hwnd,Operation::Launch,[pkg] {
+                abridge::AdbGuestRuntimeBackend backend;
+                return backend.launch_app(pkg);
+            });
+            return 0;
         }
         case ID_STOP: {
             if(MessageBoxW(hwnd,L"Stop the connected Android emulator?",L"Wizky",MB_YESNO|MB_ICONWARNING)!=IDYES) return 0;
-            abridge::AdbGuestRuntimeBackend backend; const auto r=backend.stop();
-            status(std::string("Stop: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message); refresh(); return 0;
+            run_async(hwnd,Operation::Stop,[] {
+                abridge::AdbGuestRuntimeBackend backend;
+                return backend.stop();
+            });
+            return 0;
         }}
         break;
     case WM_NOTIFY: {
@@ -103,13 +150,17 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(header && header->idFrom==ID_LIST && header->code==LVN_ITEMACTIVATE) {
             const auto pkg=selected();
             if(pkg.empty()) { status("Select an application first."); return 0; }
-            abridge::AdbGuestRuntimeBackend backend;
-            const auto r=backend.launch_app(pkg);
-            status(std::string("Launch ")+pkg+": "+(r.success?"success — ":"failed — ")+r.code+" "+r.message);
+            run_async(hwnd,Operation::Launch,[pkg] {
+                abridge::AdbGuestRuntimeBackend backend;
+                return backend.launch_app(pkg);
+            });
             return 0;
         }
         break;
     }
+    case WM_APP_OPERATION_DONE:
+        handle_operation(hwnd,reinterpret_cast<OperationResult*>(lp));
+        return 0;
     case WM_SIZE:
         if(g_list) MoveWindow(g_list,12,12,LOWORD(lp)-24,HIWORD(lp)-85,TRUE);
         if(g_status) MoveWindow(g_status,12,HIWORD(lp)-38,LOWORD(lp)-24,30,TRUE);
