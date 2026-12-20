@@ -159,6 +159,7 @@ ADB operations fail closed if zero or multiple emulator devices are online. Inst
 
 ```powershell
 wizky.exe --list-apps
+wizky.exe --list-apps --json
 ```
 
 يعتمد الأمر على `adb shell pm list packages -3`، ويعرض أسماء الحزم كما يرجعها Android. لا يثبت الأمر تطبيقات ولا يغير بيانات الضيف. يجب إبقاء محاكي واحد فقط متصلاً لتجنب اختيار جهاز غير مقصود. هذه الميزة تجريبية وتحتاج اختباراً عملياً على Windows x64 مع AVD.
