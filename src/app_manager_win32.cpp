@@ -60,8 +60,9 @@ void install() {
     abridge::AdbGuestRuntimeBackend backend;
     const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
     if(n<=1) { status("Invalid APK path encoding."); return; }
-    std::string utf8(static_cast<std::size_t>(n-1),'\0');
+    std::string utf8(static_cast<std::size_t>(n),'\0');
     WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
+    utf8.resize(static_cast<std::size_t>(n-1));
     const auto r=backend.install_apk(utf8);
     status(std::string("Install: ")+(r.success?"success — ":"failed — ")+r.code+" "+r.message);
     if(r.success) refresh();
