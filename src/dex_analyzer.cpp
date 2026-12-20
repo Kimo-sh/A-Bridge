@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <set>
+#include <bit>
 #include <string>
 namespace abridge {
 namespace {
@@ -12,6 +13,28 @@ std::uint32_t r32(const std::vector<std::uint8_t>& b, std::size_t p) {
 }
 std::uint16_t r16(const std::vector<std::uint8_t>& b, std::size_t p) {
  return static_cast<std::uint16_t>(b[p]) | static_cast<std::uint16_t>(b[p+1]<<8);
+}
+std::array<std::uint8_t,20> sha1(const std::vector<std::uint8_t>& b, std::size_t begin, std::size_t end) {
+ std::uint32_t h0=0x67452301u,h1=0xefcdab89u,h2=0x98badcfeu,h3=0x10325476u,h4=0xc3d2e1f0u;
+ auto process=[&](const std::uint8_t* block){
+  std::uint32_t w[80]{};
+  for(int i=0;i<16;++i) w[i]=(static_cast<std::uint32_t>(block[i*4])<<24)|(static_cast<std::uint32_t>(block[i*4+1])<<16)|(static_cast<std::uint32_t>(block[i*4+2])<<8)|block[i*4+3];
+  for(int i=16;i<80;++i) w[i]=std::rotl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+  std::uint32_t a=h0,bb=h1,c=h2,dd=h3,e=h4;
+  for(int i=0;i<80;++i){std::uint32_t f,k;if(i<20){f=(bb&c)|((~bb)&dd);k=0x5a827999u;}else if(i<40){f=bb^c^dd;k=0x6ed9eba1u;}else if(i<60){f=(bb&c)|(bb&dd)|(c&dd);k=0x8f1bbcdcu;}else{f=bb^c^dd;k=0xca62c1d6u;}const auto z=std::rotl(a,5)+f+e+k+w[i];e=dd;dd=c;c=std::rotl(bb,30);bb=a;a=z;}
+  h0+=a;h1+=bb;h2+=c;h3+=dd;h4+=e;
+ };
+ std::size_t p=begin;
+ while(end-p>=64){process(b.data()+p);p+=64;}
+ std::array<std::uint8_t,128> tail{};const std::size_t rem=end-p;
+ for(std::size_t i=0;i<rem;++i)tail[i]=b[p+i];
+ tail[rem]=0x80;const std::size_t padded=rem<56?64:128;
+ const std::uint64_t bits=static_cast<std::uint64_t>(end-begin)*8u;
+ for(int i=0;i<8;++i)tail[padded-1-i]=static_cast<std::uint8_t>(bits>>(i*8));
+ process(tail.data());if(padded==128)process(tail.data()+64);
+ std::array<std::uint8_t,20> out{};const std::uint32_t state[5]={h0,h1,h2,h3,h4};
+ for(std::size_t i=0;i<5;++i)for(int j=0;j<4;++j)out[i*4+j]=static_cast<std::uint8_t>(state[i]>>(24-j*8));
+ return out;
 }
 std::uint32_t adler32(const std::vector<std::uint8_t>& b, std::size_t begin, std::size_t end) {
  constexpr std::uint32_t mod=65521; std::uint32_t a=1, sum=0;
@@ -50,6 +73,11 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
  out.header_valid=true;
  const auto checksum_begin=static_cast<std::size_t>(base+12);
  const auto checksum_end=static_cast<std::size_t>(base+out.file_size);
+ const auto signature=sha1(b,static_cast<std::size_t>(base)+32,checksum_end);
+ out.signature_valid=true;
+ for(std::size_t i=0;i<signature.size();++i)
+  if(b[static_cast<std::size_t>(base)+12+i]!=signature[i]) { out.signature_valid=false; break; }
+ if(!out.signature_valid) out.warnings.emplace_back("DEX SHA-1 signature does not match the file contents.");
  out.checksum_valid=checksum_end<=b.size() && adler32(b,checksum_begin,checksum_end)==r32(b,static_cast<std::size_t>(base)+8);
  if(!out.checksum_valid) out.warnings.emplace_back("DEX Adler-32 checksum does not match the file contents.");
  constexpr std::array<Table,6> tables{{

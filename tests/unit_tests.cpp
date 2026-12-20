@@ -2,6 +2,8 @@
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
+#include <array>
+#include <bit>
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -28,6 +30,28 @@ static std::uint32_t test_adler32(const std::vector<std::uint8_t>& b, std::size_
     constexpr std::uint32_t mod=65521; std::uint32_t a=1, sum=0;
     for(std::size_t i=begin;i<end;++i){ a=(a+b[i])%mod; sum=(sum+a)%mod; }
     return (sum<<16)|a;
+}
+static std::array<std::uint8_t,20> test_sha1(const std::vector<std::uint8_t>& b, std::size_t begin, std::size_t end) {
+ std::vector<std::uint8_t> msg(b.begin()+begin,b.begin()+end);
+ const std::uint64_t bits=static_cast<std::uint64_t>(msg.size())*8u;
+ msg.push_back(0x80);while(msg.size()%64!=56)msg.push_back(0);
+ for(int i=7;i>=0;--i)msg.push_back(static_cast<std::uint8_t>(bits>>(i*8)));
+ std::uint32_t h0=0x67452301u,h1=0xefcdab89u,h2=0x98badcfeu,h3=0x10325476u,h4=0xc3d2e1f0u;
+ for(std::size_t off=0;off<msg.size();off+=64){
+  std::uint32_t w[80]{};
+  for(int i=0;i<16;++i)w[i]=(static_cast<std::uint32_t>(msg[off+i*4])<<24)|(static_cast<std::uint32_t>(msg[off+i*4+1])<<16)|(static_cast<std::uint32_t>(msg[off+i*4+2])<<8)|msg[off+i*4+3];
+  for(int i=16;i<80;++i)w[i]=std::rotl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+  std::uint32_t a=h0,bb=h1,c=h2,dd=h3,e=h4;
+  for(int i=0;i<80;++i){std::uint32_t f,k;if(i<20){f=(bb&c)|((~bb)&dd);k=0x5a827999u;}else if(i<40){f=bb^c^dd;k=0x6ed9eba1u;}else if(i<60){f=(bb&c)|(bb&dd)|(c&dd);k=0x8f1bbcdcu;}else{f=bb^c^dd;k=0xca62c1d6u;}const auto z=std::rotl(a,5)+f+e+k+w[i];e=dd;dd=c;c=std::rotl(bb,30);bb=a;a=z;}
+  h0+=a;h1+=bb;h2+=c;h3+=dd;h4+=e;
+ }
+ std::array<std::uint8_t,20> out{};const std::uint32_t state[5]={h0,h1,h2,h3,h4};
+ for(std::size_t i=0;i<5;++i)for(int j=0;j<4;++j)out[i*4+j]=static_cast<std::uint8_t>(state[i]>>(24-j*8));
+ return out;
+}
+static void update_dex_signature(std::vector<std::uint8_t>& b, std::size_t base=0) {
+ const auto size=static_cast<std::uint32_t>(b[base+32])|(static_cast<std::uint32_t>(b[base+33])<<8)|(static_cast<std::uint32_t>(b[base+34])<<16)|(static_cast<std::uint32_t>(b[base+35])<<24);
+ const auto digest=test_sha1(b,base+32,base+size);std::copy(digest.begin(),digest.end(),b.begin()+base+12);
 }
 static void update_dex_checksum(std::vector<std::uint8_t>& b, std::size_t base=0) {
     const std::uint32_t size=static_cast<std::uint32_t>(b[base+32]) |
@@ -80,6 +104,7 @@ static std::vector<std::uint8_t> make_dex_header(std::uint32_t file_size) {
     put32(header,52,112); put32(header,104,28); put32(header,108,112); put32(header,112,2);
     put16(header,116,0); put32(header,120,1); put32(header,124,0);
     put16(header,128,0x1000); put32(header,132,1); put32(header,136,112);
+    update_dex_signature(header);
     update_dex_checksum(header);
     return header;
 }
@@ -121,7 +146,10 @@ int main() {
     auto header = make_dex_header(140);
     const auto valid = dex.inspect_header(header);
     assert(valid.header_valid && valid.version == "035");
-    assert(valid.checksum_valid && valid.sections_valid);
+    assert(valid.signature_valid && valid.checksum_valid && valid.sections_valid);
+    auto signature_bad = make_dex_header(140); signature_bad[139] ^= 0x33;
+    const auto bad_signature = dex.inspect_header(signature_bad);
+    assert(bad_signature.header_valid && !bad_signature.signature_valid);
     auto checksum_bad = make_dex_header(140); checksum_bad[139] ^= 0x5a;
     const auto bad_checksum = dex.inspect_header(checksum_bad);
     assert(bad_checksum.header_valid && !bad_checksum.checksum_valid);
@@ -163,10 +191,11 @@ int main() {
     put32(header,52,120); put32(header,112,148); put32(header,116,0);
     put32(header,120,2); put16(header,124,0); put32(header,128,1); put32(header,132,0);
     put16(header,136,0x1000); put32(header,140,1); put32(header,144,120);
+    update_dex_signature(header);
     update_dex_checksum(header);
     const auto dex041 = dex.inspect_header(header,148);
     assert(dex041.header_valid && dex041.version=="041" && dex041.header_size==120);
-    assert(dex041.sections_valid && dex041.checksum_valid);
+    assert(dex041.sections_valid && dex041.signature_valid && dex041.checksum_valid);
 
     header = make_dex_header(112);
     header[0] = 'x';

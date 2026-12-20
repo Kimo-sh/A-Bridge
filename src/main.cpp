@@ -45,6 +45,7 @@ void print_json(const abridge::ApkReport& r) {
         std::cout << (i?", ":"") << "{\"path\":\"" << json_escape(d.path)
                   << "\",\"header_valid\":" << (d.header.header_valid?"true":"false")
                   << ",\"version\":\"" << json_escape(d.header.version) << "\""
+                  << ",\"signature_valid\":" << (d.header.signature_valid?"true":"false")
                   << ",\"checksum_valid\":" << (d.header.checksum_valid?"true":"false")
                   << ",\"sections_valid\":" << (d.header.sections_valid?"true":"false")
                   << ",\"classes\":" << d.header.class_count
@@ -100,7 +101,7 @@ int main(int argc,char* argv[]) {
     for(const auto& d:report.dex_details) {
         std::cout << "  - " << d.path << ": ";
         if(d.header.header_valid)
-            std::cout << "valid header, version " << d.header.version << ", checksum " << (d.header.checksum_valid?"valid":"invalid") << ", sections " << (d.header.sections_valid?"valid":"invalid") << ", classes " << d.header.class_count << ", methods " << d.header.method_count << '\n';
+            std::cout << "valid header, version " << d.header.version << ", signature " << (d.header.signature_valid?"valid":"invalid") << ", checksum " << (d.header.checksum_valid?"valid":"invalid") << ", sections " << (d.header.sections_valid?"valid":"invalid") << ", classes " << d.header.class_count << ", methods " << d.header.method_count << '\n';
         else std::cout << "invalid/unreadable header\n";
     }
     std::cout << "Native ABIs:";
