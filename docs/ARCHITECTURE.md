@@ -51,7 +51,7 @@ Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifes
 Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before being treated as production-ready.
 
 ### DEX Analyzer — fixed-header validation
-Checks DEX magic, header size, endian tag, declared file size, and selected counts. It does not validate all DEX sections, decode instructions, or execute bytecode.
+Checks DEX magic/version, header size, endian tag, declared file size, and bounds of the six fixed-size identifier tables plus the data section. It does not yet validate the map list, variable-size data sections, cross-references, decode instructions, or execute bytecode.
 
 ### ART Integration — research only
 Investigate runtime build requirements, runtime dependencies, system services, garbage collection, threading, and licensing. No ART runtime is currently included.
