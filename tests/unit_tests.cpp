@@ -49,7 +49,9 @@ static std::vector<std::uint8_t> make_manifest() {
     put32(element, 20, 0);
     put16(element, 24, 20); put16(element, 26, 20); put16(element, 28, 2);
     put32(element, 36, 0xffffffffu); put32(element, 40, 1); put32(element, 44, 2);
-    put16(element, 48, 8); element[50] = 0; element[51] = 0x03; put32(element, 52, 2);\n    put32(element,56,0xffffffffu); put32(element,60,3); put32(element,64,4);\n    put16(element,68,8); element[70]=0; element[71]=0x03; put32(element,72,4);
+    put16(element, 48, 8); element[50] = 0; element[51] = 0x03; put32(element, 52, 2);
+    put32(element,56,0xffffffffu); put32(element,60,3); put32(element,64,4);
+    put16(element,68,8); element[70]=0; element[71]=0x03; put32(element,72,4);
 
     const std::uint32_t total = 8 + pool_size + static_cast<std::uint32_t>(element.size());
     std::vector<std::uint8_t> xml(total, 0);
@@ -158,7 +160,8 @@ int main() {
     const auto parsed = parser.parse(make_manifest());
     assert(parsed.parsed);
     assert(parsed.binary_xml);
-    assert(parsed.package_name == "org.example.demo");\n    assert(parsed.version_name == "\xD9\x86\xD8\xB3\xD8\xAE\xD8\xA9");
+    assert(parsed.package_name == "org.example.demo");
+    assert(parsed.version_name == "\xD9\x86\xD8\xB3\xD8\xAE\xD8\xA9");
     const auto invalid = parser.parse(std::vector<std::uint8_t>{0, 1, 2, 3});
     assert(!invalid.parsed);
 
@@ -188,7 +191,8 @@ int main() {
     abridge::ApkInspector inspector;
     const auto apk_report = inspector.inspect(fixture_path);
     assert(apk_report.archive_opened && apk_report.has_manifest && apk_report.manifest.parsed);
-    assert(apk_report.manifest.package_name == "org.example.demo");\n    assert(std::any_of(apk_report.warnings.begin(), apk_report.warnings.end(), [](const std::string& w){ return w.find("Duplicate AndroidManifest.xml") != std::string::npos; }));
+    assert(apk_report.manifest.package_name == "org.example.demo");
+    assert(std::any_of(apk_report.warnings.begin(), apk_report.warnings.end(), [](const std::string& w){ return w.find("Duplicate AndroidManifest.xml") != std::string::npos; }));
     assert(apk_report.dex_details.size() == 1);
     assert(apk_report.dex_details.front().header.header_valid);
     assert(apk_report.dex_details.front().header.sections_valid);
