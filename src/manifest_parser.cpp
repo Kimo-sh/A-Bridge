@@ -80,7 +80,8 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
         if(type==kStringPool) {
             if(header<28) { out.warnings.emplace_back("Malformed AXML string pool header."); return out; }
             const auto count=u32(bytes,pos+8), flags=u32(bytes,pos+16), stringsStart=u32(bytes,pos+20);
-            if(count>100000 || stringsStart>size || header+static_cast<std::uint64_t>(count)*4>size) {
+            const std::uint64_t offsets_end=static_cast<std::uint64_t>(header)+static_cast<std::uint64_t>(count)*4;
+            if(count>100000 || stringsStart>size || offsets_end>size || stringsStart<offsets_end) {
                 out.warnings.emplace_back("AXML string pool exceeds safety limits."); return out;
             }
             const bool utf8=(flags&0x100)!=0;
@@ -95,7 +96,7 @@ ManifestInfo ManifestParser::parse(const std::vector<std::uint8_t>& bytes) const
             if(header<16 || size<36) { out.warnings.emplace_back("Malformed AXML start-element chunk."); return out; }
             const auto nameIndex=u32(bytes,pos+20);
             const auto attrStart=u16(bytes,pos+24), attrSize=u16(bytes,pos+26), attrCount=u16(bytes,pos+28);
-            if(attrSize<20 || attrCount>4096) { out.warnings.emplace_back("Invalid AXML attribute table."); return out; }
+            if(attrStart<20 || attrSize<20 || attrCount>4096) { out.warnings.emplace_back("Invalid AXML attribute table."); return out; }
             const std::size_t attrs=pos+16+attrStart;
             if(attrs>pos+size || static_cast<std::uint64_t>(attrCount)*attrSize>pos+size-attrs) {
                 out.warnings.emplace_back("AXML attribute table is out of bounds."); return out;
