@@ -52,3 +52,11 @@ if(BUILD_TESTING)
     set_tests_properties(wizky_runtime_info_json PROPERTIES
         PASS_REGULAR_EXPRESSION "\"backend_available\": false")
 endif()
+
+if(WIN32)
+    add_executable(wizky_manager WIN32 src/app_manager_win32.cpp)
+    target_link_libraries(wizky_manager PRIVATE abridge_core comctl32 comdlg32)
+    if(MSVC)
+        target_compile_options(wizky_manager PRIVATE /W4 /permissive-)
+    endif()
+endif()
