@@ -32,7 +32,7 @@ This roadmap distinguishes source code from verified behavior. A checkbox is not
 - [ ] Detect native dependencies and package feature requirements.
 
 ## Phase 3 — Runtime feasibility
-- [ ] Document ART integration options and constraints.
+- [x] Document ART integration options and host/guest architecture recommendation.\n- [ ] Prototype a bootable isolated Android guest and verify ADB control.
 - [ ] Establish AOSP licensing and notice review.
 - [ ] Prototype a minimal Android API compatibility surface.
 - [ ] Evaluate JNI and Bionic dependency requirements.
