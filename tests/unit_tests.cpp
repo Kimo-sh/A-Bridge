@@ -55,16 +55,43 @@ static std::vector<std::uint8_t> make_manifest() {
     return xml;
 }
 static std::vector<std::uint8_t> make_dex_header(std::uint32_t file_size) {
-    std::vector<std::uint8_t> header(112, 0);
-    header[0] = 'd'; header[1] = 'e'; header[2] = 'x'; header[3] = '\n';
-    header[4] = '0'; header[5] = '3'; header[6] = '5'; header[7] = 0;
-    put32(header, 32, file_size); put32(header, 36, 112); put32(header, 40, 0x12345678);
+    if (file_size < 140) file_size = 140;
+    std::vector<std::uint8_t> header(file_size, 0);
+    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\\n';
+    header[4]='0'; header[5]='3'; header[6]='5'; header[7]=0;
+    put32(header,32,file_size); put32(header,36,112); put32(header,40,0x12345678);
+    put32(header,52,112); put32(header,112,2);
+    put16(header,116,0); put32(header,120,1); put32(header,124,0);
+    put16(header,128,0x1000); put32(header,132,1); put32(header,136,112);
     return header;
+}
+static void rebuild_map(std::vector<std::uint8_t>& b, std::uint32_t map_off) {
+    struct Entry { std::uint16_t type; std::uint32_t count; std::uint32_t off; };
+    std::vector<Entry> entries{{0,1,0}};
+    const std::uint16_t types[] = {1,2,3,4,5,6};
+    const std::size_t sizes[] = {56,64,72,80,88,96};
+    const std::size_t offsets[] = {60,68,76,84,92,100};
+    for(std::size_t i=0;i<6;++i) {
+        auto get=[&](std::size_t p){return static_cast<std::uint32_t>(b[p]) |
+            (static_cast<std::uint32_t>(b[p+1])<<8) |
+            (static_cast<std::uint32_t>(b[p+2])<<16) |
+            (static_cast<std::uint32_t>(b[p+3])<<24);};
+        const auto count=get(sizes[i]), off=get(offsets[i]);
+        if(count) entries.push_back({types[i],count,off});
+    }
+    entries.push_back({0x1000,1,map_off});
+    std::sort(entries.begin(),entries.end(),[](const Entry& a,const Entry& b){return a.off<b.off;});
+    put32(b,52,map_off); put32(b,map_off,static_cast<std::uint32_t>(entries.size()));
+    for(std::size_t i=0;i<entries.size();++i) {
+        const auto p=map_off+4+i*12;
+        put16(b,p,entries[i].type); put16(b,p+2,0);
+        put32(b,p+4,entries[i].count); put32(b,p+8,entries[i].off);
+    }
 }
 
 int main() {
     abridge::DexAnalyzer dex;
-    auto header = make_dex_header(112);
+    auto header = make_dex_header(140);
     const auto valid = dex.inspect_header(header);
     assert(valid.header_valid && valid.version == "035");
     assert(valid.sections_valid);
@@ -90,14 +117,19 @@ int main() {
     assert(!dex.inspect_header(header, 160).sections_valid);
 
     header = make_dex_header(112);
-    put32(header, 56, 1); put32(header, 60, 111);
+    put32(header, 56, 1); put32(header, 60, 111); rebuild_map(header,116);
     const auto bad_table = dex.inspect_header(header);
     assert(bad_table.header_valid && !bad_table.sections_valid);
-    header = make_dex_header(112);
-    header[6] = '1'; // DEX 041 uses a different container header and is not supported yet.
-    const auto dex041 = dex.inspect_header(header);
-    assert(!dex041.header_valid);
-    assert(!dex041.warnings.empty());
+    header = std::vector<std::uint8_t>(148, 0);
+    header[0]='d'; header[1]='e'; header[2]='x'; header[3]='\\n';
+    header[4]='0'; header[5]='4'; header[6]='1'; header[7]=0;
+    put32(header,32,148); put32(header,36,120); put32(header,40,0x12345678);
+    put32(header,52,120); put32(header,112,148); put32(header,116,0);
+    put32(header,120,2); put16(header,124,0); put32(header,128,1); put32(header,132,0);
+    put16(header,136,0x1000); put32(header,140,1); put32(header,144,120);
+    const auto dex041 = dex.inspect_header(header,148);
+    assert(dex041.header_valid && dex041.version=="041" && dex041.header_size==120);
+    assert(dex041.sections_valid);
 
     header = make_dex_header(112);
     header[0] = 'x';
