@@ -1,25 +1,33 @@
-# Implementation status
+# Wizky — implementation status
 
-AstraBridge is an experimental compatibility-engine research project. This repository is not an Android emulator and does not currently launch APKs.
+Wizky is an experimental Windows x64 Android-compatibility project. It is not an emulator and does not currently install or launch APKs.
 
-## Current repository baseline
+## Overall progress estimate
 
-- C++20 command-line APK archive inspector.
-- ZIP entry enumeration through libzip.
-- Detection of AndroidManifest.xml, DEX entry names, and common Android native ABI folders.
-- Architecture and staged roadmap documentation.
+**20% — engineering estimate of the full intended product scope.** This is not test pass percentage or release readiness. The current deliverable is a static APK-inspection prototype; the Android runtime and compatibility layers remain future work.
 
-## Engineering rule
+## Implemented in source
+- C++20 command-line APK inspector using libzip.
+- ZIP entry enumeration and defensive per-entry/aggregate read limits.
+- Initial Android binary XML decoder for package/version, SDK, permissions, application label and component metadata.
+- DEX header and initial structural/map-list validation.
+- Common native ABI folder detection.
+- Text and JSON inspection reports.
+- Initial unit and APK/ZIP integration tests.
 
-A feature is marked implemented only after source code exists, builds on a supported toolchain, and has tests. A design document or placeholder interface is not runtime support.
+## Verification
+- A previous Windows workflow completed successfully on the commit before the x64-only workflow change. The new workflow is configured to build and run tests on Windows x64 only; its result must be checked after the latest commit.
+- No native ARM64 build is in scope. The project target for this development phase is Windows x64.
 
-## Delivery stages
+## Not implemented
+- ART or another Android runtime.
+- APK installation, DEX execution, JNI/Bionic compatibility.
+- Android Framework, Binder, system services, graphics/audio/input bridges.
+- Application lifecycle manager, installer, or distributable release.
 
-1. Harden APK archive handling and add automated tests.
-2. Decode Android binary XML and extract package metadata.
-3. Validate DEX headers and expose a machine-readable report.
-4. Build a runtime feasibility prototype around ART and a narrowly scoped Android API surface.
-5. Add isolated native ABI and graphics experiments.
-6. Add application lifecycle management only after the runtime is safe and repeatably testable.
-
-Windows x64 and Windows ARM64 are separate build/test targets. Host architecture support does not imply support for every guest APK ABI.
+## Next engineering gates
+1. Keep Windows x64 CI green.
+2. Add real-world APK fixtures and parser fuzzing.
+3. Deepen DEX variable-size section and cross-reference validation.
+4. Prototype an isolated Android guest and prove ADB install/launch.
+5. Add the first Windows-to-Android control bridge.
