@@ -55,6 +55,8 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
     ManifestParser manifest_parser;
     DexAnalyzer dex_analyzer;
     bool manifest_seen = false;
+    constexpr std::uint64_t max_total_inspection_bytes = 256u * 1024u * 1024u;
+    std::uint64_t remaining_inspection_bytes = max_total_inspection_bytes;
     for (zip_uint64_t i=0; i<static_cast<zip_uint64_t>(count); ++i) {
         const char* raw = zip_get_name(archive, i, ZIP_FL_ENC_GUESS);
         if (!raw) { report.warnings.emplace_back("An archive entry has no readable name."); continue; }
@@ -65,19 +67,30 @@ ApkReport ApkInspector::inspect(const std::filesystem::path& apk_path) const {
             manifest_seen = true;
             report.has_manifest = true;
             std::vector<std::uint8_t> bytes;
-            if (read_entry(archive, i, 4u*1024u*1024u, bytes)) report.manifest = manifest_parser.parse(bytes);
-            else report.warnings.emplace_back("Manifest could not be read or exceeded the 4 MiB inspection limit.");
+            const auto limit = std::min<std::uint64_t>(4u*1024u*1024u, remaining_inspection_bytes);
+            if (read_entry(archive, i, limit, bytes)) {
+                remaining_inspection_bytes -= static_cast<std::uint64_t>(bytes.size());
+                report.manifest = manifest_parser.parse(bytes);
+            } else {
+                report.warnings.emplace_back(remaining_inspection_bytes == 0
+                    ? "Manifest skipped because the 256 MiB total inspection budget is exhausted."
+                    : "Manifest could not be read or exceeded its per-entry/remaining inspection limit.");
+            }
             report.warnings.insert(report.warnings.end(), report.manifest.warnings.begin(), report.manifest.warnings.end());
         }
         if (is_dex_entry(name)) {
             report.dex_files.push_back(name);
             std::vector<std::uint8_t> dex_bytes;
             constexpr std::uint64_t max_dex_size = 128u * 1024u * 1024u;
-            if (read_entry(archive, i, max_dex_size, dex_bytes)) {
+            const auto limit = std::min(max_dex_size, remaining_inspection_bytes);
+            if (read_entry(archive, i, limit, dex_bytes)) {
+                remaining_inspection_bytes -= static_cast<std::uint64_t>(dex_bytes.size());
                 report.dex_details.push_back({name, dex_analyzer.inspect_header(dex_bytes, dex_bytes.size())});
             } else {
                 DexInfo invalid;
-                invalid.warnings.emplace_back("DEX could not be read or exceeded the 128 MiB inspection limit.");
+                invalid.warnings.emplace_back(remaining_inspection_bytes == 0
+                    ? "DEX skipped because the 256 MiB total inspection budget is exhausted."
+                    : "DEX could not be read or exceeded the 128 MiB per-entry/remaining inspection limit.");
                 report.dex_details.push_back({name, std::move(invalid)});
             }
         }
