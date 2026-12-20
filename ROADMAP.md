@@ -24,7 +24,7 @@ This roadmap distinguishes source code from verified behavior. A checkbox is not
 
 ## Phase 2 — Static analysis
 - [x] Validate fixed-size DEX identifier-table offsets and bounds.
-- [ ] Validate DEX map list, variable-size data sections, and all cross-references.
+- [x] Validate DEX map-list bounds, ordering, duplicate types, and fixed-size section consistency.\n- [ ] Parse variable-size DEX data sections and validate all cross-references.
 - [ ] Inspect class, method, string, and type identifiers safely.
 - [x] Add an initial machine-readable JSON inspection report.
 - [ ] Stabilize the JSON schema and add compatibility/versioning tests.
