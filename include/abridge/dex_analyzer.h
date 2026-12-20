@@ -16,7 +16,7 @@ struct DexInfo {
 };
 class DexAnalyzer {
 public:
-    // Validates only the fixed DEX header. Does not interpret or execute bytecode.
-    [[nodiscard]] DexInfo inspect_header(const std::vector<std::uint8_t>& bytes) const;
+    // bytes must contain at least the fixed header; actual_file_size is the archive entry size.
+    [[nodiscard]] DexInfo inspect_header(const std::vector<std::uint8_t>& bytes, std::uint64_t actual_file_size = 0) const;
 };
 }
