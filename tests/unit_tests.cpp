@@ -25,7 +25,7 @@ static void put32(std::vector<std::uint8_t>& b, std::size_t p, std::uint32_t v) 
     b[p + 3] = static_cast<std::uint8_t>(v >> 24);
 }
 static std::vector<std::uint8_t> make_manifest() {
-    const std::vector<std::string> strings = {"manifest", "package", "org.example.demo", "versionName", "\\xD9\\x86\\xD8\\xB3\\xD8\\xAE\\xD8\\xA9"};
+    const std::vector<std::string> strings = {"manifest", "package", "org.example.demo", "versionName", "\xD9\x86\xD8\xB3\xD8\xAE\xD8\xA9"};
     std::vector<std::uint8_t> pool_data;
     std::vector<std::uint32_t> offsets;
     for (const auto& s : strings) {
@@ -152,7 +152,7 @@ int main() {
     const auto parsed = parser.parse(make_manifest());
     assert(parsed.parsed);
     assert(parsed.binary_xml);
-    assert(parsed.package_name == "org.example.demo");\n    assert(parsed.version_name == "\\xD9\\x86\\xD8\\xB3\\xD8\\xAE\\xD8\\xA9");
+    assert(parsed.package_name == "org.example.demo");\n    assert(parsed.version_name == "\xD9\x86\xD8\xB3\xD8\xAE\xD8\xA9");
     const auto invalid = parser.parse(std::vector<std::uint8_t>{0, 1, 2, 3});
     assert(!invalid.parsed);
 
