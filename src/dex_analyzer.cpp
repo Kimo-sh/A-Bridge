@@ -33,8 +33,8 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b,
 
     out.version.assign(reinterpret_cast<const char*>(b.data() + 4), 3);
     if (out.version != "035" && out.version != "037" && out.version != "038" &&
-        out.version != "039" && out.version != "040" && out.version != "041") {
-        out.warnings.emplace_back("DEX version is not in the recognized version list.");
+        out.version != "039" && out.version != "040") {
+        out.warnings.emplace_back(out.version == "041"\n            ? "DEX 041 container format is recognized but not yet supported by this analyzer."\n            : "DEX version is not in the supported version list.");
         return out;
     }
 
