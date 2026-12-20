@@ -1,8 +1,8 @@
-# A-Bridge Architecture
+# AstraBridge Architecture
 
 ## Design principle
 
-A-Bridge is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
+AstraBridge is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
 
 ## Package inspection pipeline
 
