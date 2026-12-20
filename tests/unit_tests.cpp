@@ -163,6 +163,7 @@ int main() {
     abridge::AdbGuestRuntimeBackend adb_backend;
     assert(adb_backend.install_apk("").code == "invalid_argument");
     assert(adb_backend.launch_app("not a package").code == "invalid_package");
+    assert(adb_backend.app_info("not a package").code == "invalid_package");
 
     // Launcher rejects malformed AVD names before any process can be created.
     assert(!abridge::start_android_emulator("").boot_completed);

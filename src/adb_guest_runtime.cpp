@@ -139,6 +139,8 @@ RuntimeResult AdbGuestRuntimeBackend::app_info(const std::string& pkg) const {
  const auto result=execute(adb,{"-s",serial,"shell","dumpsys","package",pkg},30000);
  if(!result.launched) return fail("adb_launch_failed",result.err);
  if(result.code!=0) return fail("adb_command_failed","Package inspection failed: "+result.out);
+ if(result.out.find("Unable to find package")!=std::string::npos)
+  return fail("package_not_found","The requested package is not installed in this Android guest.");
  return {true,"ok",result.out.empty()?"Android returned no package details.":result.out};
 #else
  (void)pkg; return fail("unsupported_platform","ADB runtime control is Windows x64 only.");

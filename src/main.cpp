@@ -198,7 +198,7 @@ int main(int argc,char* argv[]) {
     if(argc==3 && std::string(argv[1])=="--launch-app") return print_runtime_action("launch",argv[2]);
     if(argc>=2 && (std::string(argv[1])=="--runtime-start" || std::string(argv[1])=="--runtime-stop" ||
        std::string(argv[1])=="--install-apk" || std::string(argv[1])=="--launch-app" || std::string(argv[1])=="--list-apps" || std::string(argv[1])=="--app-info")) {
-        std::cerr << "Usage: wizky --runtime-start <avd-name> | --runtime-stop | --install-apk <path> | --launch-app <package> | --app-info <package>\\n";
+        std::cerr << "Usage: wizky --runtime-start <avd-name> | --runtime-stop | --list-apps | --app-info <package> | --install-apk <path> | --launch-app <package>\\n";
         return 2;
     }
     if (argc == 3 && std::string(argv[1]) == "--emulator-start")
