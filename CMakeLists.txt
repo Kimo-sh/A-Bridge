@@ -29,4 +29,14 @@ if(BUILD_TESTING)
     add_executable(abridge_tests tests/unit_tests.cpp)
     target_link_libraries(abridge_tests PRIVATE abridge_core libzip::zip)
     add_test(NAME abridge_unit_tests COMMAND abridge_tests)
+
+    if(WIN32)
+        add_test(NAME wizky_host_info_text COMMAND wizky --host-info)
+        set_tests_properties(wizky_host_info_text PROPERTIES
+            PASS_REGULAR_EXPRESSION "Android runtime backend: not integrated")
+
+        add_test(NAME wizky_host_info_json COMMAND wizky --host-info --json)
+        set_tests_properties(wizky_host_info_json PROPERTIES
+            PASS_REGULAR_EXPRESSION "\"runtime_backend_ready\": false")
+    endif()
 endif()
