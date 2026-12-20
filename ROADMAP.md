@@ -1,38 +1,48 @@
 # A-Bridge Roadmap
 
-This roadmap describes intended work, not completed features.
+This roadmap distinguishes source code from verified behavior. A checkbox is not complete merely because a file was uploaded; build and test evidence is required.
 
 ## Phase 0 — Repository foundation
-- [x] Create the public repository.
-- [x] Add the initial project structure and prototype APK ZIP inspector.
-- [ ] Build and test on Windows x64.
-- [ ] Add automated tests and continuous integration.
+- [x] Public repository and C++20/CMake project.
+- [x] libzip dependency manifest.
+- [x] Windows x64/ARM64 CI workflow definition.
+- [ ] Confirm first successful CI build on both architectures.
 
-## Phase 1 — APK inspection
-- [ ] Add archive size and entry-count limits.
-- [ ] Parse binary AndroidManifest.xml.
-- [ ] Validate DEX headers and versions.
-- [ ] Report package name, SDK levels, and declared permissions.
-- [ ] Add malformed-APK test fixtures.
+## Phase 1 — APK inspection prototype
+- [x] Enumerate APK ZIP entries.
+- [x] Add an archive entry-count ceiling.
+- [x] Read the manifest with a fixed size limit.
+- [x] Decode initial Android binary XML metadata.
+- [x] Validate fixed DEX header fields.
+- [x] Detect common native ABI folders.
+- [x] Add initial unit tests.
+- [ ] Add real APK fixtures with expected metadata.
+- [ ] Fuzz AXML and archive parsing.
+- [ ] Verify duplicate entries, malformed offsets, and integer-overflow cases.
+- [ ] Publish passing CI evidence.
 
 ## Phase 2 — Static analysis
-- [ ] Add deeper DEX metadata inspection.
-- [ ] Identify Java/Kotlin and native dependencies.
-- [ ] Produce a machine-readable JSON report.
+- [ ] Validate DEX section offsets and table bounds.
+- [ ] Inspect class, method, string, and type identifiers safely.
+- [ ] Produce stable JSON reports.
+- [ ] Add APK signing-certificate metadata inspection.
+- [ ] Detect native dependencies and package feature requirements.
 
 ## Phase 3 — Runtime feasibility
 - [ ] Document ART integration options and constraints.
+- [ ] Establish AOSP licensing and notice review.
 - [ ] Prototype a minimal Android API compatibility surface.
 - [ ] Evaluate JNI and Bionic dependency requirements.
-- [ ] Define isolation and threat-model requirements.
+- [ ] Define a process/VM isolation threat model.
 
 ## Phase 4 — Platform bridges
 - [ ] Evaluate x64 and ARM64 host support separately.
-- [ ] Prototype selected native ABI compatibility.
+- [ ] Prototype selected guest ABI compatibility.
 - [ ] Evaluate graphics interoperability.
+- [ ] Define input, audio, media, storage, and window contracts.
 - [ ] Define application lifecycle management.
 
 ## Non-goals for the current prototype
 - Running arbitrary APK files.
 - Claiming full Android compatibility.
-- Executing untrusted application code.
+- Executing untrusted application code inside the inspector.
