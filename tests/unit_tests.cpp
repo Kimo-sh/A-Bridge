@@ -204,6 +204,9 @@ int main() {
     const auto dex041 = dex.inspect_header(header,148);
     assert(dex041.header_valid && dex041.version=="041" && dex041.header_size==120);
     assert(dex041.sections_valid && dex041.signature_valid && dex041.checksum_valid);
+    // This inspector receives the physical container from offset zero; later logical headers are not parsed yet.
+    put32(header,116,4);
+    assert(!dex.inspect_header(header,148).header_valid);
 
     header = make_dex_header(112);
     header[0] = 'x';

@@ -61,7 +61,7 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
  std::uint64_t limit=out.file_size, base=0;
  if(v41) {
   const auto container=r32(b,112); base=r32(b,116);
-  if(container==0||container>actual_file_size||base>container||out.file_size<hs||
+  if(container==0||container>actual_file_size||base!=0||base>container||out.file_size<hs||
      out.file_size>container-base||base+hs>container) {
    out.warnings.emplace_back("DEX 041 container_size, file_size, or header_offset is inconsistent."); return out;
   }
