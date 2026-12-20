@@ -154,5 +154,23 @@ int main() {
     assert(parsed.package_name == "org.example.demo");
     const auto invalid = parser.parse(std::vector<std::uint8_t>{0, 1, 2, 3});
     assert(!invalid.parsed);
+    const auto fixture_path = std::filesystem::temp_directory_path() / "astrabridge_integration_fixture.apk";
+    int zip_error = 0;
+    zip_t* fixture = zip_open(fixture_path.string().c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zip_error);
+    assert(fixture != nullptr);
+    const auto manifest_bytes = make_manifest();
+    const auto dex_bytes = make_dex_header(140);
+    add_zip_entry(fixture, "AndroidManifest.xml", manifest_bytes);
+    add_zip_entry(fixture, "classes.dex", dex_bytes);
+    assert(zip_close(fixture) == 0);
+
+    abridge::ApkInspector inspector;
+    const auto apk_report = inspector.inspect(fixture_path);
+    assert(apk_report.archive_opened && apk_report.has_manifest && apk_report.manifest.parsed);
+    assert(apk_report.manifest.package_name == "org.example.demo");
+    assert(apk_report.dex_details.size() == 1);
+    assert(apk_report.dex_details.front().header.header_valid);
+    assert(apk_report.dex_details.front().header.sections_valid);
+    std::filesystem::remove(fixture_path);
     std::cout << "A-Bridge unit tests passed.\n";
 }
