@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(AstraBridge VERSION 0.2.0 DESCRIPTION "Experimental Android compatibility and translation engine for Windows" LANGUAGES CXX)
+project(Wizky VERSION 0.3.0 DESCRIPTION "Experimental Android compatibility project for Windows x64" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,8 +21,8 @@ else()
     target_compile_options(abridge_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(astrabridge src/main.cpp)
-target_link_libraries(astrabridge PRIVATE abridge_core)
+add_executable(wizky src/main.cpp)
+target_link_libraries(wizky PRIVATE abridge_core)
 
 include(CTest)
 if(BUILD_TESTING)
