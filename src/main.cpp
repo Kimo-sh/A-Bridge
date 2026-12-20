@@ -1,4 +1,4 @@
-#include "abridge/apk_inspector.h"
+#include "abridge/apk_inspector.h"\n#include "abridge/guest_runtime.h"
 #include <iostream>
 #include <string>
 #ifdef _WIN32
@@ -91,8 +91,31 @@ void print_json(const abridge::ApkReport& r) {
     std::cout << "]\n}\n";
 }
 }
+int print_runtime_info(bool json) {
+    const abridge::UnavailableGuestRuntimeBackend backend;
+    const auto info = backend.query();
+    if (json) {
+        std::cout << "{\\n  \\"backend\\": \\"" << json_escape(info.backend_name)
+                  << "\\\",\\n  \\"host_architecture\\": \\"" << json_escape(info.host_architecture)
+                  << "\\\",\\n  \\"state\\": \\"" << abridge::to_string(info.state)
+                  << "\\\",\\n  \\"backend_available\\": false"
+                  << ",\\n  \\"guest_running\\": false"
+                  << ",\\n  \\"apk_execution_enabled\\": false"
+                  << ",\\n  \\"detail\\": \\"" << json_escape(info.detail) << "\\"\\n}\\n";
+    } else {
+        std::cout << "Wizky Android guest runtime status\\n"
+                  << "Guest backend: " << info.backend_name << '\\n'
+                  << "Host architecture: " << info.host_architecture << '\\n'
+                  << "State: " << abridge::to_string(info.state) << '\\n'
+                  << "Backend available: no\\n"
+                  << "Guest running: no\\n"
+                  << "APK execution: disabled\\n"
+                  << info.detail << '\\n';
+    }
+    return 0;
+}
 int main(int argc,char* argv[]) {
-    if (argc >= 2 && std::string(argv[1]) == "--host-info") {
+    if (argc >= 2 && std::string(argv[1]) == "--runtime-info") {\n        if (argc == 2) return print_runtime_info(false);\n        if (argc == 3 && std::string(argv[2]) == "--json") return print_runtime_info(true);\n        std::cerr << "Usage: wizky --runtime-info [--json]\\n";\n        return 2;\n    }\n    if (argc >= 2 && std::string(argv[1]) == "--host-info") {
         if (argc == 2) return print_host_info(false);
         if (argc == 3 && std::string(argv[2]) == "--json") return print_host_info(true);
         std::cerr << "Usage: wizky --host-info [--json]\n";

@@ -11,6 +11,7 @@ add_library(abridge_core
     src/apk_inspector.cpp
     src/manifest_parser.cpp
     src/dex_analyzer.cpp
+    src/guest_runtime.cpp
 )
 target_include_directories(abridge_core PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(abridge_core PRIVATE libzip::zip)
@@ -39,4 +40,12 @@ if(BUILD_TESTING)
         set_tests_properties(wizky_host_info_json PROPERTIES
             PASS_REGULAR_EXPRESSION "\"runtime_backend_ready\": false")
     endif()
+
+    add_test(NAME wizky_runtime_info_text COMMAND wizky --runtime-info)
+    set_tests_properties(wizky_runtime_info_text PROPERTIES
+        PASS_REGULAR_EXPRESSION "Guest backend: none")
+
+    add_test(NAME wizky_runtime_info_json COMMAND wizky --runtime-info --json)
+    set_tests_properties(wizky_runtime_info_json PROPERTIES
+        PASS_REGULAR_EXPRESSION "\"backend_available\": false")
 endif()

@@ -1,4 +1,4 @@
-#include "abridge/apk_inspector.h"
+#include "abridge/apk_inspector.h"\n#include "abridge/guest_runtime.h"
 #include "abridge/dex_analyzer.h"
 #include "abridge/manifest_parser.h"
 #include <algorithm>
@@ -141,7 +141,7 @@ static void add_zip_entry(zip_t* archive, const char* name, const std::vector<st
     }
 }
 
-int main() {
+int main() {\n    // Guest runtime placeholder must fail closed until a real isolated backend exists.\n    abridge::UnavailableGuestRuntimeBackend guest;\n    const auto guest_info = guest.query();\n    assert(!guest_info.backend_available && !guest_info.guest_running);\n    assert(guest_info.state == abridge::GuestRuntimeState::unavailable);\n    assert(!guest.start().success);\n    assert(!guest.stop().success);\n    assert(!guest.install_apk("sample.apk").success);\n    assert(!guest.launch_app("org.example.demo").success);\n    assert(guest.install_apk("").code == "invalid_argument");\n    assert(guest.launch_app("").code == "invalid_argument");\n    assert(std::string(abridge::to_string(guest_info.state)) == "unavailable");\n
     // Independent SHA-1 known-answer test (FIPS 180-4): SHA1("abc").
     const std::vector<std::uint8_t> sha1_abc{'a', 'b', 'c'};
     const std::array<std::uint8_t, 20> sha1_abc_expected{

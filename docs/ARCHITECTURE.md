@@ -2,7 +2,7 @@
 
 ## Design principle
 
-Wizky is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
+Wizky is a hybrid compatibility research project. The Windows x64 host owns orchestration and UI; Android application execution must occur in a separate, isolated guest. The current deliverable remains an APK inspection prototype and a runtime-control abstraction, not an emulator.
 
 ## Package inspection pipeline
 
@@ -25,58 +25,52 @@ Human-readable inspection report
 ## Future runtime pipeline
 
 ```text
-APK
- |
- v
-Package metadata and dependency analysis
- |
- +--> ART / DEX runtime research
- +--> Android Framework API compatibility layer
- +--> Native bridge (JNI / Bionic / guest ABI)
- +--> Graphics bridge (Vulkan / OpenGL ES)
- |
- v
-Isolated runtime process / VM
- |
- v
-Windows host integration and application manager
+Windows x64 host controller
+   |
+   +--> Guest backend interface
+             |
+             v
+       Isolated Android guest
+             |
+             +--> Android framework / Binder / ART
+             +--> package manager / app processes
+             +--> ADB or versioned host-guest RPC
+             |
+             v
+       display / input / audio / logs
 ```
 
-## Runtime host strategy\n\nSee [ART Host Strategy](ART_HOST_STRATEGY.md) for the recommended Windows host plus isolated Android guest approach and its feasibility gates. This is research only; no guest runtime is integrated.\n\n## Components and status
+## Implemented components
 
-### APK Inspector — prototype source implemented
+### APK Inspector — prototype
 Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifest, validates DEX headers and bounded map-list structure, and identifies common native ABI directories. It does not execute package content.
 
 ### Manifest Parser — initial AXML decoder
-Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before being treated as production-ready.
+Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before production use.
 
 ### DEX Analyzer — structural validation prototype
-Checks standard DEX versions 035–040 and the 120-byte DEX 041 container header, container bounds, fixed-size identifier-table bounds/alignment, link/data bounds, and bounded map-list entries (including ordering, duplicate types, and fixed-size section consistency). It verifies the DEX SHA-1 signature field and Adler-32 checksum. DEX payload reads are capped at 128 MiB. Variable-size data items, full cross-references, instruction decoding, and bytecode execution remain unimplemented.
+Checks standard DEX versions and the DEX 041 container header with the documented current offset limitation. It validates fixed-size tables and bounded map-list entries, verifies SHA-1 signature and Adler-32 checksum. Variable-size data, full cross-references, instruction decoding, and bytecode execution remain unimplemented.
 
-### ART Integration — research only
-Investigate runtime build requirements, runtime dependencies, system services, garbage collection, threading, and licensing. No ART runtime is currently included.
+### Guest Runtime Control — interface only
+`IGuestRuntimeBackend` defines query, start, stop, install and launch operations. `UnavailableGuestRuntimeBackend` rejects all execution operations until a real isolated guest backend exists. This prevents the host CLI from implying that an APK has been installed or launched when no runtime is present.
 
-### Android API Bridge — design only
-A compatibility surface must define explicit API coverage and correct semantics. Unsupported APIs must be reported rather than returning fabricated success.
+## Future components
 
-### Native Bridge — design only
-Requires investigation of JNI behavior, Bionic libc, guest ABI handling, syscalls, and process isolation. CPU instruction translation by itself does not provide native Android compatibility.
-
-### Graphics Bridge — design only
-Requires evaluation of OpenGL ES/Vulkan interoperability, driver capabilities, synchronization, and Windows surface/window integration.
-
-### Application Manager — design only
-Future package inventory, runtime configuration, logs, lifecycle management, and clean removal.
+- **Android guest backend:** VM/emulator selection and lifecycle.
+- **Control transport:** versioned, bounded host/guest RPC or ADB integration.
+- **Android API bridge:** explicit API coverage and truthful unsupported behavior.
+- **Native bridge:** JNI, Bionic, guest ABI and syscall boundaries.
+- **Graphics bridge:** OpenGL ES/Vulkan, surfaces, synchronization and Windows window integration.
+- **Application manager:** package inventory, runtime configuration, logs, lifecycle and cleanup.
 
 ## Security boundaries
 
 - Treat APKs and archive entries as untrusted.
-- Enforce size and count limits before reading content.
-- Validate every binary offset and length before dereferencing.
-- Never execute DEX or load native libraries in the inspector.
-- Keep future guest execution outside the inspector process.
-- Design a restricted process/VM boundary before executing third-party application code.
+- Never execute DEX or load native APK libraries in the inspector process.
+- Guest execution must remain outside the inspector process.
+- Shared host folders are opt-in; no host administrator privileges are passed to the guest.
+- Require a restricted process/VM boundary before executing third-party application code.
 
 ## Compatibility truth
 
-Host architecture and APK guest ABI are separate dimensions. Wizky currently targets Windows x64 only; Android guest ABI support is a separate future milestone. The runtime must explicitly implement and test each claimed combination.
+Windows host architecture and Android guest ABI are separate dimensions. This phase targets Windows x64 only. Android guest ABI support must be explicitly implemented and tested.
