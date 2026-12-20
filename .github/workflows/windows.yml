@@ -1,24 +1,16 @@
-name: Windows build
+name: Windows x64 build
 on:
   push:
   pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: abridge-windows-${{ github.ref }}
+  group: wizky-windows-x64-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            triplet: x64-windows
-          - arch: ARM64
-            triplet: arm64-windows
     steps:
       - uses: actions/checkout@v4
       - name: Bootstrap vcpkg
@@ -26,16 +18,11 @@ jobs:
         run: |
           git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
           & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
-          & "$env:RUNNER_TEMP/vcpkg/vcpkg.exe" install --triplet ${{ matrix.triplet }}
+          & "$env:RUNNER_TEMP/vcpkg/vcpkg.exe" install --triplet x64-windows
       - name: Configure
         shell: pwsh
-        run: cmake -S . -B build -A ${{ matrix.arch }} -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DBUILD_TESTING=ON
+        run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DBUILD_TESTING=ON
       - name: Build
         run: cmake --build build --config Release
-      - name: Test (x64 runner)
-        if: matrix.arch == 'x64'
+      - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: ARM64 execution test note
-        if: matrix.arch == 'ARM64'
-        shell: pwsh
-        run: Write-Host "ARM64 binaries are cross-compiled on this x64 runner; execution tests require a native ARM64 Windows runner."
