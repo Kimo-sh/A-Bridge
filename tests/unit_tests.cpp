@@ -181,7 +181,7 @@ int main() {
     abridge::ApkInspector inspector;
     const auto apk_report = inspector.inspect(fixture_path);
     assert(apk_report.archive_opened && apk_report.has_manifest && apk_report.manifest.parsed);
-    assert(apk_report.manifest.package_name == "org.example.demo");
+    assert(apk_report.manifest.package_name == "org.example.demo");\n    assert(std::any_of(apk_report.warnings.begin(), apk_report.warnings.end(), [](const std::string& w){ return w.find("Duplicate AndroidManifest.xml") != std::string::npos; }));
     assert(apk_report.dex_details.size() == 1);
     assert(apk_report.dex_details.front().header.header_valid);
     assert(apk_report.dex_details.front().header.sections_valid);
