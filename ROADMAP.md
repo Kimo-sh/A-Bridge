@@ -37,6 +37,8 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [x] Discover Android SDK Emulator and ADB from configured SDK environment variables.
 - [x] Add Windows x64 AVD startup and ADB boot-completion checks.
 - [x] Add experimental ADB operations to query, stop, install APK and launch package.
+- [x] List installed third-party packages and emit machine-readable JSON.
+- [x] Retrieve diagnostic package details through `dumpsys package` and detect missing packages.
 - [x] Fail closed when no emulator or multiple emulators are online.
 - [ ] Verify boot, install, launch and stop on a real Windows x64 host and AVD.
 - [ ] Establish AOSP licensing and notice review.
@@ -49,6 +51,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [ ] Evaluate graphics interoperability.
 - [ ] Define input, audio, media, storage and window contracts.
 - [ ] Define application lifecycle management and a desktop app manager.
+- [ ] Build a graphical app manager on top of the experimental ADB controls.
 
 ## Non-goals for the current prototype
 - Running arbitrary APK files with guaranteed compatibility.
