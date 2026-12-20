@@ -76,7 +76,14 @@ DexInfo DexAnalyzer::inspect_header(const std::vector<std::uint8_t>& b, std::uin
     std::uint32_t width=0;
     switch(type){case 0:width=hs;break;case 1:case 2:width=4;break;case 3:width=12;break;
      case 4:case 5:width=8;break;case 6:width=32;break;case 7:width=4;break;case 8:width=8;break;default:break;}
-    if(width&&static_cast<std::uint64_t>(n)*width>limit-off){mapok=false;break;}
+    std::uint64_t item_end=off;
+    if(width) item_end+=static_cast<std::uint64_t>(n)*width;
+    else if(type==0x1000) item_end+=4+static_cast<std::uint64_t>(count)*12;
+    if(item_end>limit){mapok=false;break;}
+    if(i+1<count){
+      const auto next_off=r32(b,p+20);
+      if(item_end>next_off){mapok=false;break;}
+    }
    }
    if(!mapok||!hasmap||!hasheader){valid=false;out.warnings.emplace_back("DEX map_list has invalid, duplicate, unordered, or inconsistent entries.");}
    for(std::size_t j=0;j<tables.size();++j) if((r32(b,tables[j].size_pos)!=0&&!has[j])||(r32(b,tables[j].size_pos)==0&&has[j])){
