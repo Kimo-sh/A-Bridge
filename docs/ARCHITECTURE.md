@@ -1,78 +1,82 @@
-# A-Bridge Architecture (Draft)
+# A-Bridge Architecture
 
 ## Design principle
 
-A-Bridge is planned as a hybrid compatibility project. It may reuse appropriate AOSP components while implementing Windows-facing adapters where required. The design is exploratory; no Android application runtime is implemented in this prototype.
+A-Bridge is a hybrid compatibility research project. It may reuse appropriate AOSP components while implementing Windows-facing adapters. The current deliverable is a static APK inspection prototype, not an emulator or runtime.
 
-## High-level pipeline
+## Package inspection pipeline
 
 ```text
-APK package
+APK (untrusted ZIP)
    |
    v
-APK Inspector ----> Manifest Parser ----> Package metadata
-   |                       |
-   v                       v
-DEX Analyzer          Dependency map
-                           |
-             +-------------+-------------+
-             |             |             |
-             v             v             v
-         ART layer    Android API    Native Bridge
-                       Bridge       (JNI / Bionic / ABI)
-             |             |             |
-             +-------------+-------------+
-                           |
-                     Graphics Bridge
-                    (OpenGL ES / Vulkan)
-                           |
-                    Application Manager
-                           |
-                       Windows host
+Archive bounds and entry enumeration
+   |
+   +--> AndroidManifest.xml --> AXML decoder --> package / SDK / permissions
+   |
+   +--> classes*.dex --------> DEX fixed-header validation
+   |
+   +--> lib/<abi>/*.so ------> native ABI inventory
+   |
+   v
+Human-readable inspection report
 ```
 
-## Components
+## Future runtime pipeline
 
-### 1. APK Inspector
+```text
+APK
+ |
+ v
+Package metadata and dependency analysis
+ |
+ +--> ART / DEX runtime research
+ +--> Android Framework API compatibility layer
+ +--> Native bridge (JNI / Bionic / guest ABI)
+ +--> Graphics bridge (Vulkan / OpenGL ES)
+ |
+ v
+Isolated runtime process / VM
+ |
+ v
+Windows host integration and application manager
+```
 
-Read-only ZIP package inspection. The current prototype detects the manifest entry, DEX filenames, and known native ABI directory names. It does not decode binary XML or validate package signatures.
+## Components and status
 
-### 2. Manifest Parser
+### APK Inspector — prototype source implemented
+Enumerates ZIP entries, enforces an entry-count ceiling, reads a bounded manifest, validates DEX fixed headers, and identifies common native ABI directories. It does not execute package content.
 
-Future work: decode Android binary XML and extract package name, version, SDK constraints, permissions, activities, services, and native library requirements. Parsing must be bounds-checked because APK data is untrusted.
+### Manifest Parser — initial AXML decoder
+Reads Android binary XML string pools and start-element attributes to extract package name, version metadata, SDK declarations, and permissions. It requires real-world fixtures, additional format coverage, and fuzz testing before being treated as production-ready.
 
-### 3. DEX Analyzer
+### DEX Analyzer — fixed-header validation
+Checks DEX magic, header size, endian tag, declared file size, and selected counts. It does not validate all DEX sections, decode instructions, or execute bytecode.
 
-Future work: validate DEX headers, versions, table bounds, and class metadata. Analysis must not execute bytecode.
+### ART Integration — research only
+Investigate runtime build requirements, runtime dependencies, system services, garbage collection, threading, and licensing. No ART runtime is currently included.
 
-### 4. ART Integration
+### Android API Bridge — design only
+A compatibility surface must define explicit API coverage and correct semantics. Unsupported APIs must be reported rather than returning fabricated success.
 
-Investigate whether a supported ART build can be hosted or adapted. This requires careful study of runtime dependencies, system services, garbage collection, threading, and licensing.
+### Native Bridge — design only
+Requires investigation of JNI behavior, Bionic libc, guest ABI handling, syscalls, and process isolation. CPU instruction translation by itself does not provide native Android compatibility.
 
-### 5. Android API Bridge
+### Graphics Bridge — design only
+Requires evaluation of OpenGL ES/Vulkan interoperability, driver capabilities, synchronization, and Windows surface/window integration.
 
-Provide selected Android framework APIs and services to applications. API coverage must be explicit; a small compatibility subset is more realistic than claiming full Android framework support.
-
-### 6. Native Bridge
-
-Investigate JNI behavior, Bionic libc dependencies, and guest ABI support. CPU instruction translation by itself does not provide Android native compatibility.
-
-### 7. Graphics Bridge
-
-Investigate OpenGL ES and Vulkan translation/interoperability, including driver capabilities, synchronization, and surface/window integration.
-
-### 8. Application Manager
-
-Future work: package inventory, configuration, runtime lifecycle, logs, and clean removal.
+### Application Manager — design only
+Future package inventory, runtime configuration, logs, lifecycle management, and clean removal.
 
 ## Security boundaries
 
-- Treat APK files and all archive entries as untrusted.
-- Enforce size and count limits before reading entry contents.
-- Do not execute DEX or load native libraries in the inspector.
-- Keep future application execution isolated from the host.
-- Validate all binary offsets, lengths, and metadata before use.
+- Treat APKs and archive entries as untrusted.
+- Enforce size and count limits before reading content.
+- Validate every binary offset and length before dereferencing.
+- Never execute DEX or load native libraries in the inspector.
+- Keep future guest execution outside the inspector process.
+- Design a restricted process/VM boundary before executing third-party application code.
 
-## Current limitations
+## Compatibility truth
 
-The current code only inspects ZIP entry names. It does not launch applications, emulate Android, translate CPU instructions, implement Android APIs, or provide a sandbox.
+Host architecture and APK guest ABI are separate dimensions. A Windows ARM64 build does not automatically run ARM64 Android native libraries, and an x64 Windows build does not automatically run x86_64 Android libraries. The runtime must explicitly implement and test each claimed combination.
