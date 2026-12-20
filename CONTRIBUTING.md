@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with AstraBridge.
+Thanks for helping with Wizky.
 
 ## Current scope
 
@@ -8,7 +8,7 @@ The project is in early development. Contributions should prioritize safe static
 
 ## Development setup
 
-- C++20 compiler
+- C++20 compiler (Windows x64 target)
 - CMake 3.20+
 - vcpkg
 - libzip (declared in vcpkg.json)
