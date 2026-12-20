@@ -89,8 +89,11 @@ int main(int argc,char* argv[]) {
         if(!m.version_code.empty()) std::cout << "Version code: " << m.version_code << '\n';
         if(!m.min_sdk.empty()) std::cout << "Minimum Android SDK: " << m.min_sdk << '\n';
         if(!m.target_sdk.empty()) std::cout << "Target Android SDK: " << m.target_sdk << '\n';
+        if(!m.application_label.empty()) std::cout << "Application label: " << m.application_label << '\n';
         std::cout << "Permissions (" << m.permissions.size() << "):\n";
         for(const auto& p:m.permissions) std::cout << "  - " << p << '\n';
+        std::cout << "Components (" << m.components.size() << "):\n";
+        for(const auto& c:m.components) std::cout << "  - " << c.type << ": " << c.name << (c.exported_present ? (c.exported ? " [exported]" : " [not exported]") : " [exported unspecified]") << '\n';
     } else std::cout << "Manifest metadata: unavailable\n";
     std::cout << "DEX files (" << report.dex_files.size() << "):\n";
     for(const auto& d:report.dex_details) {
