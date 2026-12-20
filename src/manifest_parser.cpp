@@ -24,17 +24,17 @@ std::uint32_t u32(const std::vector<std::uint8_t>& b, std::size_t p) {
 bool range_ok(std::size_t p, std::size_t n, std::size_t size) {
     return p <= size && n <= size - p;
 }
-std::pair<std::uint32_t,std::size_t> length8(const std::vector<std::uint8_t>& b, std::size_t p) {
-    if (!range_ok(p,1,b.size())) return {0,0};
+std::pair<std::uint32_t,std::size_t> length8(const std::vector<std::uint8_t>& b, std::size_t p, std::size_t end) {
+    if (!range_ok(p,1,end)) return {0,0};
     std::uint32_t n=b[p++];
-    if (n & 0x80) { if(!range_ok(p,1,b.size())) return {0,0}; n=((n&0x7f)<<8)|b[p++]; }
+    if (n & 0x80) { if(!range_ok(p,1,end)) return {0,0}; n=((n&0x7f)<<8)|b[p++]; }
     return {n,p};
 }
 std::string utf8_string(const std::vector<std::uint8_t>& b, std::size_t p, std::size_t end, bool utf8) {
     if (utf8) {
-        const auto utf16_length = length8(b, p);
+        const auto utf16_length = length8(b, p, end);
         if (!utf16_length.second) return {};
-        const auto byte_length = length8(b, utf16_length.second);
+        const auto byte_length = length8(b, utf16_length.second, end);
         if (!byte_length.second) return {};
         p = byte_length.second;
         if (!range_ok(p, byte_length.first, end)) return {};

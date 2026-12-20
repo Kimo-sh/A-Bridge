@@ -218,6 +218,20 @@ int main() {
     const auto invalid = parser.parse(std::vector<std::uint8_t>{0, 1, 2, 3});
     assert(!invalid.parsed);
 
+    // A UTF-8 string length prefix must not read into the next AXML chunk.
+    auto cross_chunk_string = make_manifest();
+    const auto pool_size = static_cast<std::uint32_t>(cross_chunk_string[12]) |
+        (static_cast<std::uint32_t>(cross_chunk_string[13]) << 8) |
+        (static_cast<std::uint32_t>(cross_chunk_string[14]) << 16) |
+        (static_cast<std::uint32_t>(cross_chunk_string[15]) << 24);
+    const auto strings_start = static_cast<std::uint32_t>(cross_chunk_string[28]) |
+        (static_cast<std::uint32_t>(cross_chunk_string[29]) << 8) |
+        (static_cast<std::uint32_t>(cross_chunk_string[30]) << 16) |
+        (static_cast<std::uint32_t>(cross_chunk_string[31]) << 24);
+    put32(cross_chunk_string, 8 + 28, pool_size - strings_start - 1);
+    cross_chunk_string[8 + pool_size - 1] = 0x80;
+    assert(!parser.parse(cross_chunk_string).parsed);
+
     std::mt19937 rng(0xA57A2026u);
     for (int sample = 0; sample < 2000; ++sample) {
         const std::size_t length = static_cast<std::size_t>(rng() % 512);
