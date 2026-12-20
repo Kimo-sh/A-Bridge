@@ -62,20 +62,20 @@ int main(int argc,char* argv[]) {
     bool json=false;
     std::string path;
     if(argc==2 && (std::string(argv[1])=="--help" || std::string(argv[1])=="-h")) {
-        std::cout << "A-Bridge APK Inspector 0.2\nUsage: abridge <path-to-apk> [--json]\n";
+        std::cout << "AstraBridge APK Inspector 0.2\nUsage: astrabridge <path-to-apk> [--json]\n";
         return 0;
     }
     if(argc==2) path=argv[1];
     else if(argc==3 && std::string(argv[2])=="--json") { path=argv[1]; json=true; }
     else if(argc==3 && std::string(argv[1])=="--json") { path=argv[2]; json=true; }
     else {
-        std::cerr << "Usage: abridge <path-to-apk> [--json]\n";
+        std::cerr << "Usage: astrabridge <path-to-apk> [--json]\n";
         return 2;
     }
     const abridge::ApkInspector inspector;
     const auto report=inspector.inspect(path);
     if(json) { print_json(report); return report.archive_opened?0:1; }
-    std::cout << "A-Bridge APK Inspector 0.2\nFile: " << report.file_path.string()
+    std::cout << "AstraBridge APK Inspector 0.2\nFile: " << report.file_path.string()
               << "\nArchive opened: " << (report.archive_opened?"yes":"no") << '\n';
     if(!report.archive_opened) {
         for(const auto& w:report.warnings) std::cerr << "Warning: " << w << '\n';
