@@ -30,11 +30,11 @@ int print_host_info(bool json) {
     } else {
         std::cout << "Wizky host capability report\n"
                   << "Host OS: Windows\n"
-                  << "Architecture: " << (amd64 ? "x64" : "unsupported") << '\\n'
-                  << "Firmware virtualization enabled: " << (firmware_virtualization ? "yes" : "no") << '\\n'
-                  << "Hypervisor detected: " << (hypervisor_present ? "yes" : "no") << '\\n'
-                  << "Android runtime backend: ADB emulator bridge (experimental)\\n"
-                  << "Runtime status: use --runtime-info for live ADB detection\\n";
+                  << "Architecture: " << (amd64 ? "x64" : "unsupported") << '\n'
+                  << "Firmware virtualization enabled: " << (firmware_virtualization ? "yes" : "no") << '\n'
+                  << "Hypervisor detected: " << (hypervisor_present ? "yes" : "no") << '\n'
+                  << "Android runtime backend: ADB emulator bridge (experimental)\n"
+                  << "Runtime status: use --runtime-info for live ADB detection\n";
     }
     return amd64 ? 0 : 2;
 #else

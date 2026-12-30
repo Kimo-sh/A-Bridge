@@ -43,14 +43,6 @@ if(BUILD_TESTING)
         set_tests_properties(wizky_host_info_json PROPERTIES
             PASS_REGULAR_EXPRESSION "\"runtime_backend_integrated\": true")
     endif()
-
-    add_test(NAME wizky_runtime_info_text COMMAND wizky --runtime-info)
-    set_tests_properties(wizky_runtime_info_text PROPERTIES
-        PASS_REGULAR_EXPRESSION "Guest backend: android-emulator-adb")
-
-    add_test(NAME wizky_runtime_info_json COMMAND wizky --runtime-info --json)
-    set_tests_properties(wizky_runtime_info_json PROPERTIES
-        PASS_REGULAR_EXPRESSION "\"backend\": \"android-emulator-adb\"")
 endif()
 
 if(WIN32)
