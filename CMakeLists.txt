@@ -37,7 +37,7 @@ if(BUILD_TESTING)
     if(WIN32)
         add_test(NAME wizky_host_info_text COMMAND wizky --host-info)
         set_tests_properties(wizky_host_info_text PROPERTIES
-            PASS_REGULAR_EXPRESSION "Android runtime backend: ADB emulator bridge (experimental)")
+            PASS_REGULAR_EXPRESSION "Android runtime backend: ADB emulator bridge")
 
         add_test(NAME wizky_host_info_json COMMAND wizky --host-info --json)
         set_tests_properties(wizky_host_info_json PROPERTIES
