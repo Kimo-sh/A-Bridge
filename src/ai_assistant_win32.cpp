@@ -209,7 +209,7 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     }
     case WM_SIZE:
         if(g_output) MoveWindow(g_output,12,50,LOWORD(lp)-24,HIWORD(lp)-168,TRUE);
-        if(g_mode) MoveWindow(g_mode,12,12,300,250,TRUE);
+        if(g_mode) MoveWindow(g_mode,12,12,300,180,TRUE);
         if(g_input) MoveWindow(g_input,12,HIWORD(lp)-106,LOWORD(lp)-132,70,TRUE);
         if(g_send) MoveWindow(g_send,LOWORD(lp)-112,HIWORD(lp)-106,100,70,TRUE);
         if(g_chat_status) MoveWindow(g_chat_status,12,HIWORD(lp)-30,LOWORD(lp)-24,22,TRUE);
