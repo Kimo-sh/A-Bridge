@@ -216,12 +216,12 @@ Developer Mode is the default. It is instructed to provide concrete file-level c
 unified diffs, and build/test steps while distinguishing verified facts from assumptions.
 Troubleshooting mode prioritizes root-cause analysis and safe diagnostic steps.
 
-**Important current limitation:** Nemotron is an engineering copilot, not yet an autonomous
-local coding agent. The chat window cannot read the repository or local project files,
-apply patches, launch build commands, or repair the installation by itself. You must
-provide the relevant source code or diagnostic output, review proposed changes, and apply
-approved patches through the development workflow. Automatic workspace access, patch
-approval/application, and controlled test execution are future milestones.
+**Important current limitation:** Nemotron is not yet an autonomous local coding agent.
+You can select a workspace and manually attach one file (up to 256 KiB) after confirming
+that its contents will be sent to NVIDIA with your next message. The assistant does not
+browse the workspace automatically, apply model-generated patches, or launch build
+commands. Automatic workspace browsing, reviewed patch application, and controlled test
+execution are future milestones. Never attach files containing API keys or other secrets.
 
 The key is read from the process environment and is not saved by Wizky. Requests and
 conversation content are sent to NVIDIA's hosted endpoint; do not submit secrets or
