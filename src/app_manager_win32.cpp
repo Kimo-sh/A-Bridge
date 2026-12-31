@@ -122,7 +122,7 @@ bool is_apk_path(const std::wstring& path) {
     const auto dot=path.find_last_of(L'.');
     if(dot==std::wstring::npos) return false;
     std::wstring ext=path.substr(dot);
-    std::transform(ext.begin(),ext.end(),ext.begin(),[](wchar_t c){ return static_cast<wchar_t>(towlower(c)); });
+    std::transform(ext.begin(),ext.end(),ext.begin(),[](wchar_t c){ return static_cast<wchar_t>(std::towlower(c)); });
     return ext==L".apk";
 }
 void install_paths(HWND hwnd,std::vector<std::string> paths) {
@@ -169,7 +169,12 @@ void install(HWND hwnd) {
 void handle_drop_files(HWND hwnd,HDROP drop) {
     std::vector<std::string> paths;
     const UINT count=DragQueryFileW(drop,0xFFFFFFFF,nullptr,0);
-    for(UINT i=0;i<count && i<20;++i) {
+    if(count>20) {
+        DragFinish(drop);
+        status("Please drop no more than 20 APK files at a time.");
+        return;
+    }
+    for(UINT i=0;i<count;++i) {
         const UINT length=DragQueryFileW(drop,i,nullptr,0);
         if(length==0 || length>=32768) continue;
         std::wstring path(static_cast<std::size_t>(length)+1,L'\0');
@@ -215,9 +220,18 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
         status("Package details retrieved successfully.");
         return;
     }
-    const char* action=operation==Operation::Install?"Install":operation==Operation::Launch?"Launch":"Stop";
+    if(operation==Operation::Install) {
+        std::string summary=result.message;
+        constexpr std::size_t max_summary_bytes=12000;
+        if(summary.size()>max_summary_bytes) summary.resize(max_summary_bytes),summary+="\\n\\n[Output truncated by Wizky.]";
+        const auto text=widen(summary);
+        MessageBoxW(hwnd,text.c_str(),L"Wizky — APK installation",result.success?MB_OK|MB_ICONINFORMATION:MB_OK|MB_ICONWARNING);
+        status(result.success?"APK installation completed.":"One or more APK installations failed.");
+        refresh_async(hwnd);
+        return;
+    }
+    const char* action=operation==Operation::Launch?"Launch":"Stop";
     status(std::string(action)+": "+(result.success?"success — ":"failed — ")+result.code+" "+result.message);
-    if(operation==Operation::Install && result.success) refresh_async(hwnd);
 }
 LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
