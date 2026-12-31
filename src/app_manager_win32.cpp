@@ -1,4 +1,5 @@
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
@@ -50,7 +51,7 @@ std::wstring widen(const std::string& s) {
     if(s.empty()) return {};
     const int n=MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),nullptr,0);
     if(n<=0) return L"(invalid text)";
-    std::wstring out(static_cast<std::size_t>(n),L'\\0');
+    std::wstring out(static_cast<std::size_t>(n),L'\0');
     MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),out.data(),n);
     return out;
 }
@@ -89,7 +90,7 @@ std::vector<std::string> parse_packages(const std::string& output) {
     std::vector<std::string> packages;
     std::size_t p=0;
     while(p<output.size()) {
-        const auto e=output.find_first_of("\\r\\n",p);
+        const auto e=output.find_first_of("\r\n",p);
         const auto line=output.substr(p,e==std::string::npos?e:e-p);
         if(line.rfind("package:",0)==0) {
             const auto name=line.substr(8);
@@ -115,13 +116,13 @@ void refresh_async(HWND hwnd) {
 void install(HWND hwnd) {
     wchar_t path[32768]{};
     OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
-    ofn.lpstrFilter=L"Android package (*.apk)\\0*.apk\\0All files (*.*)\\0*.*\\0";
+    ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
     ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
     ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
     if(!GetOpenFileNameW(&ofn)) return;
     const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
     if(n<=1) { status("Invalid APK path encoding."); return; }
-    std::string utf8(static_cast<std::size_t>(n),'\\0');
+    std::string utf8(static_cast<std::size_t>(n),'\0');
     WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
     utf8.resize(static_cast<std::size_t>(n-1));
     run_async(hwnd,Operation::Install,[pathUtf8=std::move(utf8)] {
@@ -154,7 +155,7 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
         if(!result.success) { status("Details failed: "+result.code+" — "+result.message); return; }
         std::string details=result.message;
         constexpr std::size_t max_dialog_bytes=12000;
-        if(details.size()>max_dialog_bytes) details.resize(max_dialog_bytes),details+="\\n\\n[Output truncated by Wizky.]";
+        if(details.size()>max_dialog_bytes) details.resize(max_dialog_bytes),details+="\n\n[Output truncated by Wizky.]";
         const auto text=widen(details);
         MessageBoxW(hwnd,text.c_str(),L"Wizky — Android package details",MB_OK|MB_ICONINFORMATION);
         status("Package details retrieved successfully.");
