@@ -216,6 +216,7 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
     WinHttpCloseHandle(request); WinHttpCloseHandle(connect); WinHttpCloseHandle(session);
     return result;
 }
+bool valid_package_name(const std::string& value);
 bool parse_agent_tool_command(const std::string& text,AgentToolCommand& command) {
     constexpr char tool_prefix[]="WIZKY_TOOL: ";
     constexpr char arg_prefix[]="WIZKY_ARGUMENT: ";
