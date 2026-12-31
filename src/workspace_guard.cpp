@@ -33,6 +33,13 @@ bool has_symlink_component(const fs::path& root, const fs::path& candidate, std:
         if(ec==std::errc::no_such_file_or_directory) continue;
         if(ec) { error="Cannot inspect workspace path."; return true; }
         if(fs::is_symlink(st)) { error="Symbolic links are not allowed in agent workspace paths."; return true; }
+#ifdef _WIN32
+        const DWORD attributes=GetFileAttributesW(current.c_str());
+        if(attributes!=INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            error="Reparse points, junctions, and symbolic links are not allowed in agent workspace paths.";
+            return true;
+        }
+#endif
     }
     return false;
 }
