@@ -91,7 +91,7 @@ std::string selected_mode_prompt() {
     if(mode==1) return
         "You are Nemotron, the tool-using engineering controller inside Wizky, a Windows x64 Android app manager. "
         "You may request only the registered Wizky tools listed below. When a tool is needed, output exactly two lines and nothing else: "
-        "WIZKY_TOOL: <tool-name>\\nWIZKY_ARGUMENT: <argument>. Use an empty argument when none is required. "
+        "WIZKY_TOOL: <tool-name>\nWIZKY_ARGUMENT: <argument>. Use an empty argument when none is required. "
         "Registered tools: adb.list_apps (empty argument), adb.start_emulator (empty argument), adb.stop_emulator (empty argument), "
         "adb.launch_app (Android package name), adb.app_info (Android package name). "
         "Do not invent tool names, paths, shell commands, or claim a tool ran unless Wizky returns its result. "
@@ -173,13 +173,13 @@ bool parse_agent_tool_command(const std::string& text,AgentToolCommand& command)
     constexpr char tool_prefix[]="WIZKY_TOOL: ";
     constexpr char arg_prefix[]="WIZKY_ARGUMENT: ";
     if(text.rfind(tool_prefix,0)!=0) return false;
-    const auto end=text.find('\\n');
+    const auto end=text.find('\n');
     if(end==std::string::npos) return false;
     command.name=text.substr(sizeof(tool_prefix)-1,end-(sizeof(tool_prefix)-1));
     const auto arg=text.find(arg_prefix,end+1);
     if(arg!=std::string::npos) {
         const auto start=arg+sizeof(arg_prefix)-1;
-        const auto finish=text.find_first_of("\\r\\n",start);
+        const auto finish=text.find_first_of("\r\n",start);
         command.argument=text.substr(start,finish==std::string::npos?finish:finish-start);
     }
     return command.name=="adb.list_apps" || command.name=="adb.start_emulator" ||
@@ -210,8 +210,8 @@ std::string execute_agent_tool(const AgentToolCommand& command) {
         if(command.name=="adb.launch_app") result=backend.launch_app(command.argument);
         else result=backend.app_info(command.argument);
     }
-    return std::string("Tool: ")+command.name+"\\nSuccess: "+(result.success?"true":"false")+
-           "\\nCode: "+result.code+"\\nResult:\\n"+result.message;
+    return std::string("Tool: ")+command.name+"\nSuccess: "+(result.success?"true":"false")+
+           "\\nCode: "+result.code+"\nResult:\n"+result.message;
 }
 void append_output(const std::wstring& line) {
     int len=GetWindowTextLengthW(g_output);
