@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <commctrl.h>
+#include <shellapi.h>
 #include <commdlg.h>
 #include "abridge/adb_guest_runtime.h"
 #include "abridge/ai_assistant_win32.h"
@@ -19,7 +20,7 @@ constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID
 constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
 enum class Operation { Refresh, Install, Launch, Inspect, Stop };
 struct OperationResult { Operation operation; abridge::RuntimeResult result; };
-HWND g_list=nullptr, g_status=nullptr, g_title=nullptr, g_subtitle=nullptr, g_section=nullptr;
+HWND g_list=nullptr, g_status=nullptr, g_title=nullptr, g_subtitle=nullptr, g_section=nullptr, g_dropzone=nullptr;
 HBRUSH g_background=nullptr; HFONT g_font=nullptr, g_heading_font=nullptr, g_button_font=nullptr;
 constexpr COLORREF C_BG=RGB(15,23,42), C_TEXT=RGB(226,232,240), C_MUTED=RGB(148,163,184);
 std::atomic_bool g_worker_active{false};
@@ -36,8 +37,9 @@ void layout_controls(HWND hwnd) {
     const int usable=std::max(0,width-2*margin-gap*5), button_width=usable/6;
     if(g_title) MoveWindow(g_title,margin,20,width-2*margin,40,TRUE);
     if(g_subtitle) MoveWindow(g_subtitle,margin,62,width-2*margin,24,TRUE);
-    if(g_section) MoveWindow(g_section,margin,108,width-2*margin,28,TRUE);
-    if(g_list) { MoveWindow(g_list,margin,142,width-2*margin,std::max(100,button_y-154),TRUE); ListView_SetColumnWidth(g_list,0,std::max(200,width-2*margin-24)); }
+    if(g_dropzone) MoveWindow(g_dropzone,margin,100,width-2*margin,42,TRUE);
+    if(g_section) MoveWindow(g_section,margin,148,width-2*margin,26,TRUE);
+    if(g_list) { MoveWindow(g_list,margin,178,width-2*margin,std::max(80,button_y-190),TRUE); ListView_SetColumnWidth(g_list,0,std::max(200,width-2*margin-24)); }
     for(int i=0;i<6;++i) if(g_buttons[i]) { const int x=margin+i*(button_width+gap); const int w=i==5?std::max(80,width-margin-x):button_width; MoveWindow(g_buttons[i],x,button_y,w,button_height,TRUE); }
     if(g_status) MoveWindow(g_status,margin,height-margin-status_height,width-2*margin,status_height,TRUE);
 }
@@ -107,22 +109,79 @@ void refresh_async(HWND hwnd) {
         return backend.list_apps();
     });
 }
+std::string wide_to_utf8(const std::wstring& value) {
+    if(value.empty()) return {};
+    const int n=WideCharToMultiByte(CP_UTF8,0,value.data(),static_cast<int>(value.size()),nullptr,0,nullptr,nullptr);
+    if(n<=0) return {};
+    std::string out(static_cast<std::size_t>(n),'\\0');
+    if(WideCharToMultiByte(CP_UTF8,0,value.data(),static_cast<int>(value.size()),out.data(),n,nullptr,nullptr)<=0) return {};
+    return out;
+}
+bool is_apk_path(const std::wstring& path) {
+    const auto dot=path.find_last_of(L'.');
+    if(dot==std::wstring::npos) return false;
+    std::wstring ext=path.substr(dot);
+    std::transform(ext.begin(),ext.end(),ext.begin(),[](wchar_t c){ return static_cast<wchar_t>(towlower(c)); });
+    return ext==L".apk";
+}
+void install_paths(HWND hwnd,std::vector<std::string> paths) {
+    if(paths.empty()) { status("No valid APK files were selected. Drop .apk files here."); return; }
+    if(paths.size()>20) { status("Please install no more than 20 APK files at a time."); return; }
+    run_async(hwnd,Operation::Install,[paths=std::move(paths)] {
+        abridge::AdbGuestRuntimeBackend backend;
+        abridge::RuntimeResult aggregate{true,"install_batch",""};
+        std::size_t succeeded=0,failed=0;
+        for(const auto& path:paths) {
+            const auto result=backend.install_apk(path);
+            if(result.success) ++succeeded; else ++failed;
+            aggregate.message += (result.success?"[OK] ":"[FAILED] ")+path+" — "+result.code+" "+result.message+"\\n";
+        }
+        aggregate.success=failed==0;
+        aggregate.code="install_batch";
+        aggregate.message="Installed "+std::to_string(succeeded)+" of "+std::to_string(paths.size())+" APK file(s).\\n"+aggregate.message;
+        return aggregate;
+    });
+}
 void install(HWND hwnd) {
     wchar_t path[32768]{};
     OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
-    ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
+    ofn.lpstrFilter=L"Android package (*.apk)\\0*.apk\\0All files (*.*)\\0*.*\\0";
     ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
-    ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+    ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_ALLOWMULTISELECT|OFN_EXPLORER;
     if(!GetOpenFileNameW(&ofn)) return;
-    const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
-    if(n<=1) { status("Invalid APK path encoding."); return; }
-    std::string utf8(static_cast<std::size_t>(n),'\0');
-    WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
-    utf8.resize(static_cast<std::size_t>(n-1));
-    run_async(hwnd,Operation::Install,[pathUtf8=std::move(utf8)] {
-        abridge::AdbGuestRuntimeBackend backend;
-        return backend.install_apk(pathUtf8);
-    });
+    std::vector<std::string> paths;
+    const wchar_t* cursor=path;
+    const std::wstring first(cursor);
+    cursor+=first.size()+1;
+    if(*cursor==L'\\0') {
+        if(is_apk_path(first)) paths.push_back(wide_to_utf8(first));
+    } else {
+        const std::wstring directory=first;
+        while(*cursor) {
+            std::wstring full=directory+L"\\\\"+cursor;
+            if(is_apk_path(full)) paths.push_back(wide_to_utf8(full));
+            cursor+=wcslen(cursor)+1;
+        }
+    }
+    install_paths(hwnd,std::move(paths));
+}
+void handle_drop_files(HWND hwnd,HDROP drop) {
+    std::vector<std::string> paths;
+    const UINT count=DragQueryFileW(drop,0xFFFFFFFF,nullptr,0);
+    for(UINT i=0;i<count && i<20;++i) {
+        const UINT length=DragQueryFileW(drop,i,nullptr,0);
+        if(length==0 || length>=32768) continue;
+        std::wstring path(static_cast<std::size_t>(length)+1,L'\\0');
+        if(DragQueryFileW(drop,i,path.data(),length+1)==0) continue;
+        path.resize(length);
+        if(is_apk_path(path)) {
+            auto utf8=wide_to_utf8(path);
+            if(!utf8.empty()) paths.push_back(std::move(utf8));
+        }
+    }
+    DragFinish(drop);
+    if(paths.empty()) { status("No .apk files found. Drop one or more APK files onto Wizky."); return; }
+    install_paths(hwnd,std::move(paths));
 }
 void handle_operation(HWND hwnd, OperationResult* payload) {
     const auto operation=payload->operation;
@@ -192,8 +251,9 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         g_button_font=CreateFontW(-15,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_SWISS,L"Segoe UI");
         g_title=CreateWindowW(L"STATIC",L"Wizky",WS_CHILD|WS_VISIBLE,24,20,300,40,hwnd,nullptr,nullptr,nullptr);
         g_subtitle=CreateWindowW(L"STATIC",L"ANDROID APP MANAGER  |  Manage, inspect and launch your apps",WS_CHILD|WS_VISIBLE,24,62,700,24,hwnd,nullptr,nullptr,nullptr);
-        g_section=CreateWindowW(L"STATIC",L"Installed applications",WS_CHILD|WS_VISIBLE,24,108,500,28,hwnd,nullptr,nullptr,nullptr);
-        g_list=CreateWindowExW(0,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS,24,142,900,380,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
+        g_dropzone=CreateWindowExW(0,L"STATIC",L"DROP APK FILES HERE  |  Supports multiple APKs",WS_CHILD|WS_VISIBLE|SS_CENTER|SS_CENTERIMAGE|WS_BORDER,24,100,900,42,hwnd,nullptr,nullptr,nullptr);
+        g_section=CreateWindowW(L"STATIC",L"Installed applications",WS_CHILD|WS_VISIBLE,24,148,500,26,hwnd,nullptr,nullptr,nullptr);
+        g_list=CreateWindowExW(0,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS,24,178,900,340,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
         ListView_SetExtendedListViewStyle(g_list,LVS_EX_FULLROWSELECT|LVS_EX_DOUBLEBUFFER);
         ListView_SetBkColor(g_list,RGB(17,27,46)); ListView_SetTextBkColor(g_list,RGB(17,27,46)); ListView_SetTextColor(g_list,RGB(226,232,240));
         LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=850; ListView_InsertColumn(g_list,0,&col);
@@ -202,7 +262,8 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         for(int i=0;i<6;++i) { g_buttons[i]=CreateWindowW(L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,24+i*130,550,120,42,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),nullptr,nullptr); SendMessageW(g_buttons[i],WM_SETFONT,reinterpret_cast<WPARAM>(g_button_font),TRUE); }
         g_status=CreateWindowW(L"STATIC",L"Connecting to Android emulator…",WS_CHILD|WS_VISIBLE,24,600,900,34,hwnd,nullptr,nullptr,nullptr);
         SendMessageW(g_title,WM_SETFONT,reinterpret_cast<WPARAM>(g_heading_font),TRUE);
-        for(HWND c:{g_subtitle,g_section,g_status}) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(g_font),TRUE);
+        for(HWND c:{g_subtitle,g_section,g_status,g_dropzone}) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(g_font),TRUE);
+        DragAcceptFiles(hwnd,TRUE);
         layout_controls(hwnd); refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
@@ -248,6 +309,10 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         }
         break;
     }
+    case WM_DROPFILES:
+        if(g_worker_active.load()) { DragFinish(reinterpret_cast<HDROP>(wp)); status("Please wait for the current operation to finish before dropping more APKs."); return 0; }
+        handle_drop_files(hwnd,reinterpret_cast<HDROP>(wp));
+        return 0;
     case WM_APP_OPERATION_DONE:
         handle_operation(hwnd,reinterpret_cast<OperationResult*>(lp));
         return 0;
@@ -268,6 +333,7 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
+        DragAcceptFiles(hwnd,FALSE);
         if(g_background) DeleteObject(g_background);
         if(g_font) DeleteObject(g_font);
         if(g_heading_font) DeleteObject(g_heading_font);
