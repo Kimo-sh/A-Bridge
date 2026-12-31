@@ -48,6 +48,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 
 ## Phase 4 — Platform bridges and app management
 - [x] Add an initial Win32 GUI app manager for listing installed packages, installing an APK, launching a selected package, and stopping the emulator.
+- [x] Add selected-package details view using Android `dumpsys package` output.
 - [ ] Verify GUI workflows on a real Windows 10/11 x64 host with a configured AVD.
 - [ ] Add app display labels, icons, logs and richer diagnostics to the manager.
 - [ ] Evaluate selected guest ABI compatibility.
