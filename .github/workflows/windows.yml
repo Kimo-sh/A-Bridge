@@ -16,7 +16,7 @@ jobs:
       - name: Bootstrap vcpkg
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
+          git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
           & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
           & "$env:RUNNER_TEMP/vcpkg/vcpkg.exe" install --triplet x64-windows
       - name: Cache vcpkg installed packages
