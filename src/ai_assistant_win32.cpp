@@ -158,7 +158,7 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
     constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
     std::string pending, event_data;
     size_t total=0;
-    bool read_ok=true, done=false;
+    bool read_ok=true, done=false, display_allowed=false;\n    std::string withheld;\n    const std::string tool_prefix="WIZKY_TOOL:";
     DWORD available=0;
     while(!done) {
         if(!WinHttpQueryDataAvailable(request,&available)) { read_ok=false; break; }
@@ -183,8 +183,22 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
             std::string delta;
             if(extract_content(data,delta) && !delta.empty()) {
                 result.text+=delta;
-                auto* chunk=new std::string(std::move(delta));
-                if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
+                if(!display_allowed) {
+                    withheld+=delta;
+                    const size_t compare=std::min(withheld.size(),tool_prefix.size());
+                    const bool could_be_tool=withheld.compare(0,compare,tool_prefix,0,compare)==0;
+                    if(!could_be_tool) {
+                        display_allowed=true;
+                        auto* chunk=new std::string(std::move(withheld));
+                        if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
+                    } else if(withheld.size()>=tool_prefix.size()) {
+                        // Tool directives stay hidden until Wizky executes the allowlisted command.
+                        withheld.clear();
+                    }
+                } else {
+                    auto* chunk=new std::string(std::move(delta));
+                    if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
+                }
             }
         }
     }
