@@ -4,13 +4,13 @@ This roadmap distinguishes implemented source code from behavior verified on a r
 
 ## Current overall progress estimate — 20%
 
-This is an engineering estimate of the full intended product, not a test pass percentage. The current scope is Windows x64. The project has an APK inspector and an experimental Android Emulator/ADB control path; native Android runtime integration and compatibility bridges are not implemented.
+This is an engineering estimate of the full intended product, not a test pass percentage. The current scope is Windows x64. The project has an APK inspector, an experimental Android Emulator/ADB control path, and an initial Win32 app manager. Native Android runtime integration and compatibility bridges are not implemented.
 
 ## Phase 0 — Repository foundation
 - [x] Public repository and C++20/CMake project.
 - [x] libzip dependency manifest.
 - [x] Windows x64 CI workflow definition.
-- [ ] Confirm successful Windows x64 build and tests for the latest commit.
+- [x] Successful Windows x64 build and test run for commit 97a25aa (GitHub Actions run 52813856843).
 
 ## Phase 1 — APK inspection prototype
 - [x] Enumerate APK ZIP entries with archive-entry and read-size limits.
@@ -21,7 +21,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [x] Add synthetic AXML/DEX/APK fixtures and malformed-input regression tests.
 - [ ] Add real APK fixtures with independently verified expected metadata.
 - [ ] Add sustained fuzzing for AXML and archive parsing.
-- [ ] Publish passing CI evidence for the latest commit.
+- [x] Publish passing CI evidence for the latest recorded build.
 
 ## Phase 2 — Static analysis
 - [x] Validate DEX identifier-table offsets, map-list bounds and selected fixed-size section consistency.
@@ -46,12 +46,15 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [ ] Evaluate JNI and Bionic dependency requirements.
 - [ ] Define a process/VM isolation threat model.
 
-## Phase 4 — Platform bridges
+## Phase 4 — Platform bridges and app management
+- [x] Add an initial Win32 GUI app manager for listing installed packages, installing an APK, launching a selected package, and stopping the emulator.
+- [ ] Verify GUI workflows on a real Windows 10/11 x64 host with a configured AVD.
+- [ ] Add app display labels, icons, logs and richer diagnostics to the manager.
 - [ ] Evaluate selected guest ABI compatibility.
 - [ ] Evaluate graphics interoperability.
 - [ ] Define input, audio, media, storage and window contracts.
-- [ ] Define application lifecycle management and a desktop app manager.
-- [ ] Build a graphical app manager on top of the experimental ADB controls.
+- [ ] Define full application lifecycle management.
+- [ ] Design and implement native Android compatibility bridges.
 
 ## Non-goals for the current prototype
 - Running arbitrary APK files with guaranteed compatibility.
