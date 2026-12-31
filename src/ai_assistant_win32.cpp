@@ -151,6 +151,53 @@ void append_output(const std::wstring& line) {
     SendMessageW(g_output,EM_REPLACESEL,FALSE,(LPARAM)line.c_str());
     SendMessageW(g_output,EM_SCROLLCARET,0,0);
 }
+void select_workspace(HWND hwnd) {
+    BROWSEINFOW browse{};
+    browse.hwndOwner=hwnd;
+    browse.lpszTitle=L"Select the Wizky project workspace";
+    browse.ulFlags=BIF_RETURNONLYFSDIRS|BIF_NEWDIALOGSTYLE;
+    PIDLIST_ABSOLUTE item=SHBrowseForFolderW(&browse);
+    if(!item) return;
+    wchar_t folder[MAX_PATH]{};
+    const BOOL ok=SHGetPathFromIDListW(item,folder);
+    CoTaskMemFree(item);
+    if(!ok) { SetWindowTextW(g_chat_status,L"Could not read the selected folder."); return; }
+    std::string error;
+    if(!g_workspace.set_root(std::filesystem::path(folder),error)) {
+        SetWindowTextW(g_chat_status,wide_from_utf8(error).c_str());
+        return;
+    }
+    SetWindowTextW(g_chat_status,(L"Workspace: "+g_workspace.root().wstring()).c_str());
+    EnableWindow(g_attach_button,TRUE);
+}
+void attach_workspace_file(HWND hwnd) {
+    if(!g_workspace.ready()) {
+        SetWindowTextW(g_chat_status,L"Select a workspace folder first.");
+        return;
+    }
+    wchar_t filename[32768]{};
+    OPENFILENAMEW ofn{};
+    ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
+    ofn.lpstrFilter=L"Source and text files\0*.cpp;*.h;*.hpp;*.c;*.txt;*.md;*.cmake;*.json;*.yml;*.yaml;*.xml;*.ini\0All files\0*.*\0";
+    ofn.lpstrFile=filename; ofn.nMaxFile=static_cast<DWORD>(std::size(filename));
+    const auto initial=g_workspace.root().wstring();
+    ofn.lpstrInitialDir=initial.c_str();
+    ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+    if(!GetOpenFileNameW(&ofn)) return;
+    const std::filesystem::path selected(filename);
+    const auto relative=selected.lexically_relative(g_workspace.root());
+    std::string contents,error;
+    if(!g_workspace.read_text(relative,contents,error,256*1024)) {
+        SetWindowTextW(g_chat_status,wide_from_utf8(error).c_str());
+        return;
+    }
+    const std::wstring prompt=std::wstring(L"Send the selected file to NVIDIA Nemotron for analysis?\n\n")+
+        relative.wstring()+L"\n\nOnly this selected file will be attached. Do not select files containing secrets.";
+    if(MessageBoxW(hwnd,prompt.c_str(),L"Wizky — Send project file",MB_YESNO|MB_ICONWARNING)!=IDYES) return;
+    g_history.push_back({"user","[User-selected workspace file: "+relative.generic_string()+"]\n"+contents});
+    append_output(L"\r\nAttached project file: "+relative.wstring()+L"\r\n");
+    SetWindowTextW(g_chat_status,L"File attached. Its contents are sent to NVIDIA with your next message.");
+}
 void send_message(HWND hwnd) {
     if(g_chat_busy.load()) return;
     wchar_t input[6000]{};
@@ -179,8 +226,13 @@ void send_message(HWND hwnd) {
 LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
     case WM_CREATE:
+        g_workspace_button=CreateWindowW(L"BUTTON",L"Select Workspace",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,
+            12,12,132,28,hwnd,(HMENU)(INT_PTR)ID_CHAT_WORKSPACE,nullptr,nullptr);
+        g_attach_button=CreateWindowW(L"BUTTON",L"Attach File",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,
+            150,12,100,28,hwnd,(HMENU)(INT_PTR)ID_CHAT_ATTACH,nullptr,nullptr);
+        EnableWindow(g_attach_button,FALSE);
         g_mode=CreateWindowW(L"COMBOBOX",L"",WS_CHILD|WS_VISIBLE|CBS_DROPDOWNLIST|WS_VSCROLL,
-            12,12,300,180,hwnd,(HMENU)(INT_PTR)ID_CHAT_MODE,nullptr,nullptr);
+            262,12,300,180,hwnd,(HMENU)(INT_PTR)ID_CHAT_MODE,nullptr,nullptr);
         SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"General Assistant");
         SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"Developer Mode — Code & Fix");
         SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"Troubleshooting");
@@ -197,6 +249,8 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return 0;
     case WM_COMMAND:
         if(LOWORD(wp)==ID_CHAT_SEND) { send_message(hwnd); return 0; }
+        if(LOWORD(wp)==ID_CHAT_WORKSPACE) { select_workspace(hwnd); return 0; }
+        if(LOWORD(wp)==ID_CHAT_ATTACH) { attach_workspace_file(hwnd); return 0; }
         break;
     case WM_CHAT_DONE: {
         std::unique_ptr<ChatResult> result((ChatResult*)lp);
@@ -213,7 +267,9 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     }
     case WM_SIZE:
         if(g_output) MoveWindow(g_output,12,50,LOWORD(lp)-24,HIWORD(lp)-168,TRUE);
-        if(g_mode) MoveWindow(g_mode,12,12,300,180,TRUE);
+        if(g_workspace_button) MoveWindow(g_workspace_button,12,12,132,28,TRUE);
+        if(g_attach_button) MoveWindow(g_attach_button,150,12,100,28,TRUE);
+        if(g_mode) MoveWindow(g_mode,262,12,300,180,TRUE);
         if(g_input) MoveWindow(g_input,12,HIWORD(lp)-106,LOWORD(lp)-132,70,TRUE);
         if(g_send) MoveWindow(g_send,LOWORD(lp)-112,HIWORD(lp)-106,100,70,TRUE);
         if(g_chat_status) MoveWindow(g_chat_status,12,HIWORD(lp)-30,LOWORD(lp)-24,22,TRUE);
