@@ -333,7 +333,7 @@ void send_message(HWND hwnd) {
     EnableWindow(g_send,FALSE);
     g_chat_busy.store(true);
     const std::string body=build_request(), api_key(key);
-    std::thread([hwnd,body,api_key] {
+    std::thread([hwnd,body,api_key]() mutable {
         auto response=call_nvidia(hwnd,api_key,body);
         // Nemotron may request a bounded sequence of registered tools. Tool output is
         // returned to the model privately; only the final natural-language answer is shown.
