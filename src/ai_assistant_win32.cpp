@@ -20,7 +20,7 @@
 
 namespace {
 constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
-constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
+
 constexpr UINT WM_CHAT_DONE=WM_APP+20;
 constexpr UINT WM_CHAT_STREAM=WM_APP+21;
 struct ChatResult { std::string text; bool ok=false; };
@@ -122,8 +122,8 @@ std::string build_request() {
         ++count;
     }
     std::ostringstream body;
-    body << "{\\\"model\\\":\\\"nvidia/nemotron-3-ultra-550b-a55b\\\",\\\"stream\\\":true,"
-         << "\\\"temperature\\\":0.15,\\\"max_tokens\\\":2000,\\\"messages\\\":[";
+    body << "{\"model\":\"nvidia/nemotron-3-ultra-550b-a55b\",\"stream\":true,"
+         << "\"temperature\":0.15,\"max_tokens\":2000,\"messages\":[";
          << "{\"role\":\"system\",\"content\":\"" << json_escape(selected_mode_prompt()) << "\"}";
     for(size_t i=first;i<g_history.size();++i) {
         const auto& message=g_history[i];
@@ -161,9 +161,9 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
     constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
     std::string pending, event_data;
     size_t total=0;
-    bool read_ok=true, done=false, display_allowed=false;\n    std::string withheld;\n    const std::string tool_prefix="WIZKY_TOOL:";
-    DWORD available=0;
-    while(!done) {
+    bool read_ok=true, done=false, display_allowed=false;
+    std::string withheld;
+    const std::string tool_prefix="WIZKY_TOOL:";
         if(!WinHttpQueryDataAvailable(request,&available)) { read_ok=false; break; }
         if(available==0) break;
         if(total+static_cast<size_t>(available)>kMaxResponseBytes) {
@@ -376,7 +376,11 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(LOWORD(wp)==ID_CHAT_WORKSPACE) { select_workspace(hwnd); return 0; }
         if(LOWORD(wp)==ID_CHAT_ATTACH) { attach_workspace_file(hwnd); return 0; }
         break;
-    case WM_CHAT_STREAM: {\n        std::unique_ptr<std::string> chunk((std::string*)lp);\n        append_output(wide_from_utf8(*chunk));\n        return 0;\n    }\n    case WM_CHAT_DONE: {
+    case WM_CHAT_STREAM: {
+        std::unique_ptr<std::string> chunk((std::string*)lp);
+        append_output(wide_from_utf8(*chunk));
+        return 0;
+    }
         std::unique_ptr<ChatResult> result((ChatResult*)lp);
         g_chat_busy.store(false); EnableWindow(g_send,TRUE);
         if(result->ok) {
