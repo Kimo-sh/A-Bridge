@@ -5,7 +5,6 @@
 #include <shellapi.h>
 #include <commdlg.h>
 #include "abridge/adb_guest_runtime.h"
-#include "abridge/ai_assistant_win32.h"
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -17,12 +16,12 @@
 #include <exception>
 
 namespace {
-constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006, ID_AI_CHAT=1007;
+constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006;
 constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
 enum class Operation { Refresh, Install, Launch, Inspect, Stop };
 struct OperationResult { Operation operation; abridge::RuntimeResult result; };
-HWND g_list=nullptr, g_status=nullptr, g_title=nullptr, g_subtitle=nullptr, g_section=nullptr, g_dropzone=nullptr;
-HBRUSH g_background=nullptr; HFONT g_font=nullptr, g_heading_font=nullptr, g_button_font=nullptr;
+HWND g_list=nullptr, g_status=nullptr, g_title=nullptr, g_subtitle=nullptr, g_section=nullptr, g_dropzone=nullptr, g_sidebar_label=nullptr;
+HBRUSH g_background=nullptr, g_sidebar_brush=nullptr; HFONT g_font=nullptr, g_heading_font=nullptr, g_button_font=nullptr;
 constexpr COLORREF C_BG=RGB(15,23,42), C_TEXT=RGB(226,232,240), C_MUTED=RGB(148,163,184);
 std::atomic_bool g_worker_active{false};
 HWND g_buttons[6]{};
@@ -33,16 +32,15 @@ void layout_controls(HWND hwnd) {
     if(!GetClientRect(hwnd,&client)) return;
     const int width=client.right-client.left;
     const int height=client.bottom-client.top;
-    constexpr int margin=24, gap=10, button_height=42, status_height=34;
-    const int button_y=height-margin-status_height-gap-button_height;
-    const int usable=std::max(0,width-2*margin-gap*5), button_width=usable/6;
-    if(g_title) MoveWindow(g_title,margin,20,width-2*margin,40,TRUE);
-    if(g_subtitle) MoveWindow(g_subtitle,margin,62,width-2*margin,24,TRUE);
-    if(g_dropzone) MoveWindow(g_dropzone,margin,100,width-2*margin,42,TRUE);
-    if(g_section) MoveWindow(g_section,margin,148,width-2*margin,26,TRUE);
-    if(g_list) { MoveWindow(g_list,margin,178,width-2*margin,std::max(80,button_y-190),TRUE); ListView_SetColumnWidth(g_list,0,std::max(200,width-2*margin-24)); }
-    for(int i=0;i<6;++i) if(g_buttons[i]) { const int x=margin+i*(button_width+gap); const int w=i==5?std::max(80,width-margin-x):button_width; MoveWindow(g_buttons[i],x,button_y,w,button_height,TRUE); }
-    if(g_status) MoveWindow(g_status,margin,height-margin-status_height,width-2*margin,status_height,TRUE);
+    constexpr int main_left=224, right_margin=28;
+    if(g_sidebar_label) MoveWindow(g_sidebar_label,22,28,150,42,TRUE);
+    for(int i=0;i<6;++i) if(g_buttons[i]) MoveWindow(g_buttons[i],18,94+i*58,160,44,TRUE);
+    if(g_title) MoveWindow(g_title,main_left,24,std::max(240,width-main_left-right_margin),42,TRUE);
+    if(g_subtitle) MoveWindow(g_subtitle,main_left,68,std::max(240,width-main_left-right_margin),24,TRUE);
+    if(g_dropzone) MoveWindow(g_dropzone,main_left,112,std::max(240,width-main_left-right_margin),72,TRUE);
+    if(g_section) MoveWindow(g_section,main_left,202,std::max(240,width-main_left-right_margin),28,TRUE);
+    if(g_list) { MoveWindow(g_list,main_left,236,std::max(240,width-main_left-right_margin),std::max(120,height-326),TRUE); ListView_SetColumnWidth(g_list,0,std::max(200,width-main_left-right_margin-24)); }
+    if(g_status) MoveWindow(g_status,main_left,height-64,std::max(240,width-main_left-right_margin),36,TRUE);
 }
 std::wstring widen(const std::string& s) {
     if(s.empty()) return {};
@@ -240,7 +238,7 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(item && item->CtlType==ODT_BUTTON) {
             const bool down=(item->itemState&ODS_SELECTED)!=0;
             const bool disabled=(item->itemState&ODS_DISABLED)!=0;
-            const bool accent=item->CtlID==ID_INSTALL || item->CtlID==ID_AI_CHAT;
+            const bool accent=item->CtlID==ID_INSTALL;
             const COLORREF color=disabled?RGB(51,65,85):(accent?(down?RGB(37,99,235):RGB(59,130,246)):(down?RGB(51,65,85):RGB(30,41,59)));
             HBRUSH brush=CreateSolidBrush(color); HPEN pen=CreatePen(PS_SOLID,1,color);
             HGDIOBJ oldBrush=SelectObject(item->hDC,brush), oldPen=SelectObject(item->hDC,pen);
@@ -256,35 +254,36 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         }
         break;
     }
-    case WM_ERASEBKGND: { RECT r{}; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); return 1; }
-    case WM_CTLCOLORSTATIC: { HDC dc=reinterpret_cast<HDC>(wp); SetBkMode(dc,TRANSPARENT); HWND c=reinterpret_cast<HWND>(lp); SetTextColor(dc,(c==g_title||c==g_section)?C_TEXT:C_MUTED); return reinterpret_cast<INT_PTR>(g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); }
+    case WM_ERASEBKGND: { HDC dc=reinterpret_cast<HDC>(wp); RECT r{}; GetClientRect(hwnd,&r); FillRect(dc,&r,g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); RECT side{0,0,196,r.bottom}; FillRect(dc,&side,g_sidebar_brush?g_sidebar_brush:GetSysColorBrush(COLOR_3DFACE)); return 1; }
+    case WM_CTLCOLORSTATIC: { HDC dc=reinterpret_cast<HDC>(wp); SetBkMode(dc,TRANSPARENT); HWND c=reinterpret_cast<HWND>(lp); SetTextColor(dc,(c==g_title||c==g_section||c==g_sidebar_label)?C_TEXT:C_MUTED); return reinterpret_cast<INT_PTR>(g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); }
     case WM_CREATE: {
         INITCOMMONCONTROLSEX icc{sizeof(icc),ICC_LISTVIEW_CLASSES}; InitCommonControlsEx(&icc);
         g_background=CreateSolidBrush(RGB(15,23,42));
+        g_sidebar_brush=CreateSolidBrush(RGB(10,16,30));
         g_font=CreateFontW(-16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_SWISS,L"Segoe UI");
         g_heading_font=CreateFontW(-30,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_SWISS,L"Segoe UI");
         g_button_font=CreateFontW(-15,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_SWISS,L"Segoe UI");
-        g_title=CreateWindowW(L"STATIC",L"Wizky",WS_CHILD|WS_VISIBLE,24,20,300,40,hwnd,nullptr,nullptr,nullptr);
-        g_subtitle=CreateWindowW(L"STATIC",L"ANDROID APP MANAGER  |  Manage, inspect and launch your apps",WS_CHILD|WS_VISIBLE,24,62,700,24,hwnd,nullptr,nullptr,nullptr);
-        g_dropzone=CreateWindowExW(0,L"STATIC",L"DROP APK FILES HERE  |  Supports multiple APKs",WS_CHILD|WS_VISIBLE|SS_CENTER|SS_CENTERIMAGE|WS_BORDER,24,100,900,42,hwnd,nullptr,nullptr,nullptr);
-        g_section=CreateWindowW(L"STATIC",L"Installed applications",WS_CHILD|WS_VISIBLE,24,148,500,26,hwnd,nullptr,nullptr,nullptr);
-        g_list=CreateWindowExW(0,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS,24,178,900,340,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
+        g_sidebar_label=CreateWindowW(L"STATIC",L"W I Z K Y",WS_CHILD|WS_VISIBLE,22,28,150,42,hwnd,nullptr,nullptr,nullptr);
+        g_title=CreateWindowW(L"STATIC",L"My Android apps",WS_CHILD|WS_VISIBLE,224,24,600,42,hwnd,nullptr,nullptr,nullptr);
+        g_subtitle=CreateWindowW(L"STATIC",L"APP CENTER  /  Manage, install and launch Android applications",WS_CHILD|WS_VISIBLE,224,68,760,24,hwnd,nullptr,nullptr,nullptr);
+        g_dropzone=CreateWindowExW(0,L"STATIC",L"DROP APK FILES HERE\\nDrag and drop one or more APK files to install",WS_CHILD|WS_VISIBLE|SS_CENTER|SS_CENTERIMAGE|WS_BORDER,224,112,900,72,hwnd,nullptr,nullptr,nullptr);
+        g_section=CreateWindowW(L"STATIC",L"Installed applications",WS_CHILD|WS_VISIBLE,224,202,600,28,hwnd,nullptr,nullptr,nullptr);
+        g_list=CreateWindowExW(0,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS,224,236,900,420,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
         ListView_SetExtendedListViewStyle(g_list,LVS_EX_FULLROWSELECT|LVS_EX_DOUBLEBUFFER);
         ListView_SetBkColor(g_list,RGB(17,27,46)); ListView_SetTextBkColor(g_list,RGB(17,27,46)); ListView_SetTextColor(g_list,RGB(226,232,240));
         LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=850; ListView_InsertColumn(g_list,0,&col);
-        const wchar_t* labels[]={L"Refresh",L"Install APK",L"Launch selected",L"App details",L"Stop emulator",L"Nemotron AI"};
-        const int ids[]={ID_REFRESH,ID_INSTALL,ID_LAUNCH,ID_INFO,ID_STOP,ID_AI_CHAT};
-        for(int i=0;i<6;++i) { g_buttons[i]=CreateWindowW(L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,24+i*130,550,120,42,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),nullptr,nullptr); SendMessageW(g_buttons[i],WM_SETFONT,reinterpret_cast<WPARAM>(g_button_font),TRUE); }
-        g_status=CreateWindowW(L"STATIC",L"Connecting to Android emulator…",WS_CHILD|WS_VISIBLE,24,600,900,34,hwnd,nullptr,nullptr,nullptr);
+        const wchar_t* labels[]={L"Home",L"Install APK",L"Refresh apps",L"Launch app",L"App details",L"Stop emulator"};
+        const int ids[]={ID_REFRESH,ID_INSTALL,ID_REFRESH,ID_LAUNCH,ID_INFO,ID_STOP};
+        for(int i=0;i<6;++i) { g_buttons[i]=CreateWindowW(L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,18,94+i*58,160,44,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),nullptr,nullptr); SendMessageW(g_buttons[i],WM_SETFONT,reinterpret_cast<WPARAM>(g_button_font),TRUE); }
+        g_status=CreateWindowW(L"STATIC",L"Connecting to Android emulator…",WS_CHILD|WS_VISIBLE,224,696,900,36,hwnd,nullptr,nullptr,nullptr);
         SendMessageW(g_title,WM_SETFONT,reinterpret_cast<WPARAM>(g_heading_font),TRUE);
-        for(HWND c:{g_subtitle,g_section,g_status,g_dropzone}) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(g_font),TRUE);
+        for(HWND c:{g_subtitle,g_section,g_status,g_dropzone,g_sidebar_label}) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(g_font),TRUE);
         DragAcceptFiles(hwnd,TRUE);
         layout_controls(hwnd); refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
         switch(LOWORD(wp)) {
         case ID_REFRESH: refresh_async(hwnd); return 0;
-        case ID_AI_CHAT: show_ai_assistant(hwnd); return 0;
         case ID_INSTALL: install(hwnd); return 0;
         case ID_LAUNCH: {
             const auto pkg=selected(); if(pkg.empty()) { status("Select an application first."); return 0; }
@@ -336,8 +335,8 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return 0;
     case WM_GETMINMAXINFO: {
         auto* limits=reinterpret_cast<MINMAXINFO*>(lp);
-        limits->ptMinTrackSize.x=860;
-        limits->ptMinTrackSize.y=620;
+        limits->ptMinTrackSize.x=980;
+        limits->ptMinTrackSize.y=650;
         return 0;
     }
     case WM_CLOSE:
@@ -350,6 +349,7 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_DESTROY:
         DragAcceptFiles(hwnd,FALSE);
         if(g_background) DeleteObject(g_background);
+        if(g_sidebar_brush) DeleteObject(g_sidebar_brush);
         if(g_font) DeleteObject(g_font);
         if(g_heading_font) DeleteObject(g_heading_font);
         if(g_button_font) DeleteObject(g_button_font);
@@ -364,7 +364,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE, PWSTR,int show) {
     wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512)); wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
     if(!RegisterClassW(&wc)) return 1;
     HWND hwnd=CreateWindowExW(0,cls,L"Wizky — Android App Manager",WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT,CW_USEDEFAULT,1040,720,nullptr,nullptr,instance,nullptr);
+        CW_USEDEFAULT,CW_USEDEFAULT,1180,760,nullptr,nullptr,instance,nullptr);
     if(!hwnd) return 1;
     ShowWindow(hwnd,show); UpdateWindow(hwnd);
     MSG msg{}; while(GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
