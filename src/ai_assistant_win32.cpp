@@ -61,25 +61,72 @@ std::string json_escape(const std::string& s) {
     }
     return o;
 }
+void append_utf8_codepoint(std::string& out,unsigned long codepoint) {
+    if(codepoint<=0x7F) out.push_back(static_cast<char>(codepoint));
+    else if(codepoint<=0x7FF) {
+        out.push_back(static_cast<char>(0xC0|(codepoint>>6)));
+        out.push_back(static_cast<char>(0x80|(codepoint&0x3F)));
+    } else if(codepoint<=0xFFFF) {
+        out.push_back(static_cast<char>(0xE0|(codepoint>>12)));
+        out.push_back(static_cast<char>(0x80|((codepoint>>6)&0x3F)));
+        out.push_back(static_cast<char>(0x80|(codepoint&0x3F)));
+    } else if(codepoint<=0x10FFFF) {
+        out.push_back(static_cast<char>(0xF0|(codepoint>>18)));
+        out.push_back(static_cast<char>(0x80|((codepoint>>12)&0x3F)));
+        out.push_back(static_cast<char>(0x80|((codepoint>>6)&0x3F)));
+        out.push_back(static_cast<char>(0x80|(codepoint&0x3F)));
+    }
+}
+bool parse_json_hex4(const std::string& value,size_t position,unsigned long& codepoint) {
+    if(position+4>value.size()) return false;
+    codepoint=0;
+    for(size_t i=0;i<4;++i) {
+        const unsigned char c=static_cast<unsigned char>(value[position+i]);
+        unsigned long digit=0;
+        if(c>='0'&&c<='9') digit=c-'0';
+        else if(c>='a'&&c<='f') digit=c-'a'+10;
+        else if(c>='A'&&c<='F') digit=c-'A'+10;
+        else return false;
+        codepoint=(codepoint<<4)|digit;
+    }
+    return true;
+}
 bool extract_content(const std::string& json,std::string& out) {
     const std::string key="\"content\":\"";
     auto p=json.find(key);
     if(p==std::string::npos) return false;
     p+=key.size();
-    bool esc=false;
     for(;p<json.size();++p) {
-        char c=json[p];
-        if(esc) {
-            switch(c) {
-            case 'n': out+='\n'; break; case 'r': out+='\r'; break;
-            case 't': out+='\t'; break; case '"': out+='"'; break;
-            case '\\': out+='\\'; break; case '/': out+='/'; break;
-            default: out+=c; break;
-            }
-            esc=false;
-        } else if(c=='\\') esc=true;
-        else if(c=='"') return true;
-        else out+=c;
+        const unsigned char c=static_cast<unsigned char>(json[p]);
+        if(c=='"') return true;
+        if(c<0x20) return false;
+        if(c!='\\') { out.push_back(static_cast<char>(c)); continue; }
+        if(++p>=json.size()) return false;
+        switch(json[p]) {
+        case '"': out+='"'; break;
+        case '\\': out+='\\'; break;
+        case '/': out+='/'; break;
+        case 'b': out+='\b'; break;
+        case 'f': out+='\f'; break;
+        case 'n': out+='\n'; break;
+        case 'r': out+='\r'; break;
+        case 't': out+='\t'; break;
+        case 'u': {
+            unsigned long codepoint=0;
+            if(!parse_json_hex4(json,p+1,codepoint)) return false;
+            p+=4;
+            if(codepoint>=0xD800 && codepoint<=0xDBFF) {
+                if(p+6>=json.size() || json[p+1]!='\\' || json[p+2]!='u') return false;
+                unsigned long low=0;
+                if(!parse_json_hex4(json,p+3,low) || low<0xDC00 || low>0xDFFF) return false;
+                codepoint=0x10000+((codepoint-0xD800)<<10)+(low-0xDC00);
+                p+=6;
+            } else if(codepoint>=0xDC00 && codepoint<=0xDFFF) return false;
+            append_utf8_codepoint(out,codepoint);
+            break;
+        }
+        default: return false;
+        }
     }
     return false;
 }
