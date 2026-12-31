@@ -13,7 +13,7 @@ Wizky برنامج مساعد يربط بيئة Windows بمحاكي Android خ�
 3. **إدارة التطبيقات:** تثبيت APK وتشغيل التطبيق وعرض التطبيقات المثبتة وتفاصيل الحزمة وإيقاف المحاكي عبر ADB.
 4. **واجهة Windows:** مدير تطبيقات Win32 أولي يتيح تنفيذ المهام الأساسية من نافذة رسومية.
 
-**الحالة الحالية بوضوح:** Wizky برنامج أولي قابل للبناء والتشغيل على Windows x64. أكد اختبار المستخدم على Windows 10 عمل الوظائف الأساسية: اتصال ADB، تحديث قائمة التطبيقات، تثبيت APK، اكتشاف التطبيق المثبت، تشغيله من المدير، عرض تفاصيله، وإيقاف المحاكي وإعادة تشغيله. اجتاز بناء Windows x64 واختبارات CI وفحص CodeQL على commit `5acdd863`. لا يدّعي البرنامج حالياً تشغيل Android أصلياً مستقلاً أو ضمان توافق جميع التطبيقات.
+**الحالة الحالية بوضوح:** Wizky برنامج أولي قابل للبناء والتشغيل على Windows x64. أكد اختبار المستخدم على Windows 10 عمل الوظائف الأساسية: اتصال ADB، تحديث قائمة التطبيقات، تثبيت APK، اكتشاف التطبيق المثبت، تشغيله من المدير، عرض تفاصيله، وإيقاف المحاكي وإعادة تشغيله. اجتاز بناء Windows x64 وفحوص CI وفحص CodeQL على commit `55a086dabc11189e69a4c4912abfe15bb55b3e89` بتاريخ 2026-12-31. اكتمال فحص CodeQL بنجاح يعني أن التحليل انتهى دون فشل في سير العمل؛ ولا يعني وحده عدم وجود تنبيهات أمنية، لذا يجب مراجعة تنبيهات المستودع بشكل منفصل. لا يدّعي البرنامج حالياً تشغيل Android أصلياً مستقلاً أو ضمان توافق جميع التطبيقات.
 
 ## نسبة التقدم
 
@@ -138,7 +138,6 @@ ctest --test-dir build -C Release --output-on-failure
 - **Facebook:** https://www.facebook.com/share/1CdUPA85Fz/
 - **WhatsApp:** https://wa.me/213696346514?s=t
 
-
 ## واجهة مدير التطبيقات الرسومية (Windows x64)
 
 أُضيف هدف بناء مستقل باسم `wizky_manager.exe` لواجهة Win32 أولية. تعرض الحزم المثبتة، وتتيح تحديث القائمة، واختيار APK لتثبيته، وإطلاق الحزمة المحددة، وعرض تفاصيلها عبر `dumpsys package`، وإيقاف المحاكي بعد تأكيد المستخدم. تتطلب الواجهة محاكي Android واحداً متصلاً عبر ADB؛ ولا تعرض حالياً أيقونات أو أسماء عرض، وتنفذ عمليات ADB في خيط عمل منفصل حتى تبقى النافذة مستجيبة. تم اختبار التحديث والتثبيت والتشغيل وعرض التفاصيل وإيقاف المحاكي على Windows 10.
@@ -164,7 +163,6 @@ With exactly one online emulator connected, install an APK, launch its package, 
 
 ADB operations fail closed if zero or multiple emulator devices are online. Installation and launch occur inside the Android guest; Wizky does not execute APK code on Windows. This is an early ADB integration prototype, not a native Android runtime or a guarantee of app compatibility. A configured Windows x64 Android SDK, valid AVD and working hardware acceleration are required.
 
-
 ### عرض التطبيقات المثبتة
 
 بعد تشغيل محاكي Android واحد وربطه عبر ADB، يمكن عرض تطبيقات الطرف الثالث المثبتة:
@@ -175,7 +173,6 @@ wizky.exe --list-apps --json
 ```
 
 يعتمد الأمر على `adb shell pm list packages -3`، ويعرض أسماء الحزم كما يرجعها Android. لا يثبت الأمر تطبيقات ولا يغير بيانات الضيف. يجب إبقاء محاكي واحد فقط متصلاً لتجنب اختيار جهاز غير مقصود. تم التحقق من اكتشاف التطبيقات عملياً ضمن تجربة Windows 10.
-
 
 ### تفاصيل تطبيق مثبت
 
@@ -188,11 +185,9 @@ wizky.exe --app-info com.example.sample --json
 
 يعرض الأمر مخرجات `adb shell dumpsys package` للحزمة المطلوبة، مثل بيانات الإصدار ومعلومات التثبيت والصلاحيات المتاحة بحسب إصدار Android. يجب إدخال معرّف حزمة صالح، والاتصال بمحاكي واحد فقط. يمكن إضافة `--json` للحصول على غلاف JSON يتضمن حالة العملية ورمز النتيجة واسم الحزمة ومخرجات التشخيص الخام. تبقى المخرجات الخام مخصصة للتشخيص وليست واجهة بيانات مستقرة بين إصدارات Android.
 
-
 ### تشخيص الحزم غير المثبتة
 
 يرجع الأمر `--app-info` رمز `package_not_found` عندما يصرّح Android بأن الحزمة غير مثبتة، بدلاً من عرض رسالة النظام على أنها تفاصيل ناجحة.
-
 
 ## Nemotron local developer agent — planned security model
 
