@@ -175,9 +175,15 @@ void send_message(HWND hwnd) {
 LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
     case WM_CREATE:
+        g_mode=CreateWindowW(L"COMBOBOX",L"",WS_CHILD|WS_VISIBLE|CBS_DROPDOWNLIST|WS_VSCROLL,
+            12,12,300,180,hwnd,(HMENU)(INT_PTR)ID_CHAT_MODE,nullptr,nullptr);
+        SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"General Assistant");
+        SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"Developer Mode — Code & Fix");
+        SendMessageW(g_mode,CB_ADDSTRING,0,(LPARAM)L"Troubleshooting");
+        SendMessageW(g_mode,CB_SETCURSEL,1,0);
         g_output=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"Wizky AI Assistant — NVIDIA Nemotron\r\n",
             WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL,
-            12,12,700,390,hwnd,(HMENU)(INT_PTR)ID_CHAT_OUTPUT,nullptr,nullptr);
+            12,50,700,352,hwnd,(HMENU)(INT_PTR)ID_CHAT_OUTPUT,nullptr,nullptr);
         g_input=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"",WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_AUTOVSCROLL,
             12,412,590,70,hwnd,(HMENU)(INT_PTR)ID_CHAT_INPUT,nullptr,nullptr);
         g_send=CreateWindowW(L"BUTTON",L"Send",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,
