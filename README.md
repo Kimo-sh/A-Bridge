@@ -192,3 +192,22 @@ wizky.exe --app-info com.example.sample --json
 ### تشخيص الحزم غير المثبتة
 
 يرجع الأمر `--app-info` رمز `package_not_found` عندما يصرّح Android بأن الحزمة غير مثبتة، بدلاً من عرض رسالة النظام على أنها تفاصيل ناجحة.
+
+
+## NVIDIA Nemotron AI Assistant (experimental)
+
+Wizky Manager includes an optional AI chat window that connects to NVIDIA's hosted
+OpenAI-compatible Chat Completions API. It is disabled until an API key is configured.
+
+1. Create an API key from the NVIDIA model page:
+   https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b
+2. In Windows PowerShell, set the key for your user account:
+   `setx NVIDIA_API_KEY "YOUR_NVIDIA_API_KEY"`
+3. Close and reopen Wizky Manager. Do not commit the key or share it in screenshots.
+4. Select **AI Assistant** and send a question.
+
+The key is read from the process environment and is not saved by Wizky. The assistant
+requires an internet connection and NVIDIA account access/quota for this model. Requests
+are sent to NVIDIA's hosted endpoint; review NVIDIA's privacy terms before sending
+sensitive information. This feature is experimental and does not execute commands on
+the host computer.
