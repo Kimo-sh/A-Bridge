@@ -131,15 +131,34 @@ ChatResult call_nvidia(const std::string& key,const std::string& body) {
         WINHTTP_HEADER_NAME_BY_INDEX,&status,&status_size,WINHTTP_NO_HEADER_INDEX);
     std::string response;
     if(received && status>=200 && status<300) {
+        constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
         DWORD available=0;
-        while(WinHttpQueryDataAvailable(request,&available) && available) {
+        bool read_ok=true;
+        for(;;) {
+            if(!WinHttpQueryDataAvailable(request,&available)) {
+                read_ok=false;
+                break;
+            }
+            if(available==0) break;
+            if(response.size()+static_cast<size_t>(available)>kMaxResponseBytes) {
+                read_ok=false;
+                result.text="NVIDIA response exceeded Wizky's 2 MiB safety limit.";
+                break;
+            }
             std::vector<char> buf(available);
             DWORD read=0;
-            if(!WinHttpReadData(request,buf.data(),available,&read) || !read) break;
+            if(!WinHttpReadData(request,buf.data(),available,&read) || read==0) {
+                read_ok=false;
+                break;
+            }
             response.append(buf.data(),read);
         }
-        result.ok=extract_content(response,result.text);
-        if(!result.ok) result.text="NVIDIA returned an unexpected response. Check model access and API limits.";
+        if(read_ok) {
+            result.ok=extract_content(response,result.text);
+            if(!result.ok) result.text="NVIDIA returned an unexpected response. Check model access and API limits.";
+        } else if(result.text.empty()) {
+            result.text="Could not read the complete NVIDIA response. Please retry.";
+        }
     } else {
         result.text=received ? ("NVIDIA API returned HTTP "+std::to_string(status)+". Check API key, model access, or quota.")
                              : "Network request failed. Check your internet connection.";
