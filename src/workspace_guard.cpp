@@ -45,9 +45,16 @@ bool has_symlink_component(const fs::path& root, const fs::path& candidate, std:
 }
 }
 bool WorkspaceGuard::set_root(const fs::path& root, std::string& error) {
+    root_.clear();
     error.clear(); std::error_code ec;
     const auto canonical=fs::canonical(root,ec);
     if(ec || !fs::is_directory(canonical,ec) || ec) { error="Choose an existing workspace directory."; return false; }
+#ifdef _WIN32
+    if(canonical.native().rfind(L"\\\\",0)==0 || GetDriveTypeW(canonical.c_str())==DRIVE_REMOTE) {
+        error="Network and UNC workspaces are not allowed.";
+        return false;
+    }
+#endif
     root_=canonical; return true;
 }
 bool WorkspaceGuard::resolve(const fs::path& relative, fs::path& resolved, std::string& error) const {
