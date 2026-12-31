@@ -247,6 +247,10 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             612,412,100,70,hwnd,(HMENU)(INT_PTR)ID_CHAT_SEND,nullptr,nullptr);
         g_chat_status=CreateWindowW(L"STATIC",L"API key is read from NVIDIA_API_KEY; it is not saved by Wizky.",
             WS_CHILD|WS_VISIBLE,12,490,700,28,hwnd,nullptr,nullptr,nullptr);
+        if(g_workspace.ready()) {
+            EnableWindow(g_attach_button,TRUE);
+            SetWindowTextW(g_chat_status,(L"Workspace: "+g_workspace.root().wstring()).c_str());
+        }
         return 0;
     case WM_COMMAND:
         if(LOWORD(wp)==ID_CHAT_SEND) { send_message(hwnd); return 0; }
