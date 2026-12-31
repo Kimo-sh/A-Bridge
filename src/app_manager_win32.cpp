@@ -266,7 +266,7 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         g_sidebar_label=CreateWindowW(L"STATIC",L"W I Z K Y",WS_CHILD|WS_VISIBLE,22,28,150,42,hwnd,nullptr,nullptr,nullptr);
         g_title=CreateWindowW(L"STATIC",L"My Android apps",WS_CHILD|WS_VISIBLE,224,24,600,42,hwnd,nullptr,nullptr,nullptr);
         g_subtitle=CreateWindowW(L"STATIC",L"APP CENTER  /  Manage, install and launch Android applications",WS_CHILD|WS_VISIBLE,224,68,760,24,hwnd,nullptr,nullptr,nullptr);
-        g_dropzone=CreateWindowExW(0,L"STATIC",L"DROP APK FILES HERE\\nDrag and drop one or more APK files to install",WS_CHILD|WS_VISIBLE|SS_CENTER|SS_CENTERIMAGE|WS_BORDER,224,112,900,72,hwnd,nullptr,nullptr,nullptr);
+        g_dropzone=CreateWindowExW(0,L"STATIC",L"DROP APK FILES HERE  |  Drag and drop APK files to install",WS_CHILD|WS_VISIBLE|SS_CENTER|SS_CENTERIMAGE|WS_BORDER,224,112,900,72,hwnd,nullptr,nullptr,nullptr);
         g_section=CreateWindowW(L"STATIC",L"Installed applications",WS_CHILD|WS_VISIBLE,224,202,600,28,hwnd,nullptr,nullptr,nullptr);
         g_list=CreateWindowExW(0,WC_LISTVIEWW,L"",WS_CHILD|WS_VISIBLE|LVS_REPORT|LVS_SINGLESEL|LVS_SHOWSELALWAYS,224,236,900,420,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LIST)),nullptr,nullptr);
         ListView_SetExtendedListViewStyle(g_list,LVS_EX_FULLROWSELECT|LVS_EX_DOUBLEBUFFER);
