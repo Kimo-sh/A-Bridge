@@ -14,7 +14,7 @@ UninstallDisplayIcon={app}\wizky_manager.exe
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
-OutputDir=dist
+OutputDir=..\dist
 OutputBaseFilename=Wizky-Setup-x64
 Compression=lzma2
 SolidCompression=yes
@@ -22,10 +22,10 @@ WizardStyle=modern
 DisableProgramGroupPage=yes
 
 [Files]
-Source: "dist\wizky.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "dist\wizky_manager.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "dist\README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\wizky.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\wizky_manager.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\dist\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Wizky Manager"; Filename: "{app}\wizky_manager.exe"; WorkingDir: "{app}"
