@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cwctype>
 #include <iterator>
 #include <thread>
 #include <functional>
