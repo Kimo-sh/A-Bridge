@@ -1,3 +1,6 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "abridge/workspace_guard.h"
 #include <cassert>
 #include <filesystem>
