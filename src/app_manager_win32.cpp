@@ -139,14 +139,14 @@ void install_paths(HWND hwnd,std::vector<std::string> paths) {
         }
         aggregate.success=failed==0;
         aggregate.code="install_batch";
-        aggregate.message="Installed "+std::to_string(succeeded)+" of "+std::to_string(paths.size())+" APK file(s).\\n"+aggregate.message;
+        aggregate.message="Installed "+std::to_string(succeeded)+" of "+std::to_string(paths.size())+" APK file(s).\n"+aggregate.message;
         return aggregate;
     });
 }
 void install(HWND hwnd) {
     wchar_t path[32768]{};
     OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
-    ofn.lpstrFilter=L"Android package (*.apk)\\0*.apk\\0All files (*.*)\\0*.*\\0";
+    ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
     ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
     ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_ALLOWMULTISELECT|OFN_EXPLORER;
     if(!GetOpenFileNameW(&ofn)) return;
