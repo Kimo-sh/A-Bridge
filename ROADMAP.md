@@ -4,13 +4,13 @@ This roadmap distinguishes implemented source code from behavior verified on a r
 
 ## Current overall progress estimate — 20%
 
-This is an engineering estimate of the full intended product, not a test pass percentage. The current scope is Windows x64. The project has an APK inspector, an experimental Android Emulator/ADB control path, and an initial Win32 app manager. Native Android runtime integration and compatibility bridges are not implemented.
+This remains an engineering estimate of the full intended product, not a test pass percentage. The current scope is Windows x64. The APK inspector, Android Emulator/ADB control path, and initial Win32 app manager are implemented and the core manager workflows have now been user-tested successfully on Windows 10 with an AVD. Native Android runtime integration and compatibility bridges are not implemented; therefore the overall full-product estimate remains conservative.
 
 ## Phase 0 — Repository foundation
 - [x] Public repository and C++20/CMake project.
 - [x] libzip dependency manifest.
 - [x] Windows x64 CI workflow definition.
-- [x] Successful Windows x64 build and test run for commit 97a25aa (GitHub Actions run 52813856843).
+- [x] Successful Windows x64 build, tests, packaging and artifact upload for commit `5acdd863` (GitHub Actions run 52994011892).
 
 ## Phase 1 — APK inspection prototype
 - [x] Enumerate APK ZIP entries with archive-entry and read-size limits.
@@ -21,7 +21,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [x] Add synthetic AXML/DEX/APK fixtures and malformed-input regression tests.
 - [ ] Add real APK fixtures with independently verified expected metadata.
 - [ ] Add sustained fuzzing for AXML and archive parsing.
-- [x] Publish passing CI evidence for the latest recorded build.
+- [x] Publish passing CI evidence for commit `5acdd863` (Windows x64 build and tests).
 
 ## Phase 2 — Static analysis
 - [x] Validate DEX identifier-table offsets, map-list bounds and selected fixed-size section consistency.
@@ -40,7 +40,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 - [x] List installed third-party packages and emit machine-readable JSON.
 - [x] Retrieve diagnostic package details through `dumpsys package` and detect missing packages.
 - [x] Fail closed when no emulator or multiple emulators are online.
-- [ ] Verify boot, install, launch and stop on a real Windows x64 host and AVD.
+- [x] User-confirmed verification of emulator connection, APK install, app discovery, launch and stop/restart on Windows 10 x64 with AVD.
 - [ ] Establish AOSP licensing and notice review.
 - [ ] Prototype a minimal Android API compatibility surface.
 - [ ] Evaluate JNI and Bionic dependency requirements.
@@ -49,7 +49,7 @@ This is an engineering estimate of the full intended product, not a test pass pe
 ## Phase 4 — Platform bridges and app management
 - [x] Add an initial Win32 GUI app manager for listing installed packages, installing an APK, launching a selected package, and stopping the emulator.
 - [x] Add selected-package details view using Android `dumpsys package` output.
-- [ ] Verify GUI workflows on a real Windows 10/11 x64 host with a configured AVD.
+- [x] User-confirmed GUI workflow verification on Windows 10 x64 with a configured AVD: refresh, installed-app discovery, install, launch, app details and emulator stop.
 - [ ] Add app display labels, icons, logs and richer diagnostics to the manager.
 - [ ] Evaluate selected guest ABI compatibility.
 - [ ] Evaluate graphics interoperability.
