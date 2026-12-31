@@ -194,20 +194,35 @@ wizky.exe --app-info com.example.sample --json
 يرجع الأمر `--app-info` رمز `package_not_found` عندما يصرّح Android بأن الحزمة غير مثبتة، بدلاً من عرض رسالة النظام على أنها تفاصيل ناجحة.
 
 
-## NVIDIA Nemotron AI Assistant (experimental)
+## Nemotron local developer agent — planned security model
 
-Wizky Manager includes an optional AI chat window that connects to NVIDIA's hosted
-OpenAI-compatible Chat Completions API. It is disabled until an API key is configured.
+The security boundary and implementation milestones for controlled local coding access are documented in [docs/NEMOTRON_LOCAL_AGENT_SECURITY.md](docs/NEMOTRON_LOCAL_AGENT_SECURITY.md). The Manager now has a workspace picker and lets the user attach one selected project file (up to 256 KiB) after confirming that its contents will be sent to NVIDIA. The workspace-guard library provides bounded file listing/read/write with traversal and reparse-point checks plus CI tests. Nemotron still cannot browse files autonomously, apply edits, or execute commands.
+
+## NVIDIA Nemotron AI Engineering Assistant (experimental)
+
+Wizky Manager includes an optional AI window connected to NVIDIA's hosted
+OpenAI-compatible Chat Completions API. Configure the key once for your Windows user:
 
 1. Create an API key from the NVIDIA model page:
    https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b
-2. In Windows PowerShell, set the key for your user account:
-   `setx NVIDIA_API_KEY "YOUR_NVIDIA_API_KEY"`
-3. Close and reopen Wizky Manager. Do not commit the key or share it in screenshots.
-4. Select **AI Assistant** and send a question.
+2. In PowerShell, run: `setx NVIDIA_API_KEY "YOUR_NVIDIA_API_KEY"`
+3. Close and reopen Wizky Manager. Never commit the key or share it in screenshots.
+4. Open **AI Assistant** and choose one of three modes:
+   - **General Assistant:** Wizky and Android usage questions.
+   - **Developer Mode — Code & Fix:** C++20/Win32 engineering, code review, implementation guidance, patch proposals, and regression tests.
+   - **Troubleshooting:** structured diagnosis of Windows, Android SDK, ADB, emulator, and Wizky errors.
 
-The key is read from the process environment and is not saved by Wizky. The assistant
-requires an internet connection and NVIDIA account access/quota for this model. Requests
-are sent to NVIDIA's hosted endpoint; review NVIDIA's privacy terms before sending
-sensitive information. This feature is experimental and does not execute commands on
-the host computer.
+Developer Mode is the default. It is instructed to provide concrete file-level changes,
+unified diffs, and build/test steps while distinguishing verified facts from assumptions.
+Troubleshooting mode prioritizes root-cause analysis and safe diagnostic steps.
+
+**Important current limitation:** Nemotron is not yet an autonomous local coding agent.
+You can select a workspace and manually attach one file (up to 256 KiB) after confirming
+that its contents will be sent to NVIDIA with your next message. The assistant does not
+browse the workspace automatically, apply model-generated patches, or launch build
+commands. Automatic workspace browsing, reviewed patch application, and controlled test
+execution are future milestones. Never attach files containing API keys or other secrets.
+
+The key is read from the process environment and is not saved by Wizky. Requests and
+conversation content are sent to NVIDIA's hosted endpoint; do not submit secrets or
+sensitive data. Network access and NVIDIA model entitlement/quota are required.
