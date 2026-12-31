@@ -224,6 +224,7 @@ bool parse_agent_tool_command(const std::string& text,AgentToolCommand& command)
     const auto end=text.find('\n');
     if(end==std::string::npos) return false;
     command.name=text.substr(sizeof(tool_prefix)-1,end-(sizeof(tool_prefix)-1));
+    if(!command.name.empty() && command.name.back()=='\r') command.name.pop_back();
     size_t argument_start=end+1;
     if(argument_start<text.size() && text[argument_start]=='\r') ++argument_start;
     if(text.compare(argument_start,sizeof(arg_prefix)-1,arg_prefix)!=0) return false;
