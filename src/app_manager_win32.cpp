@@ -13,7 +13,6 @@
 #include <functional>
 #include <atomic>
 #include <exception>
-#include <uxtheme.h>
 
 namespace {
 constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006, ID_AI_CHAT=1007;
@@ -162,6 +161,27 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
 }
 LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
+    case WM_DRAWITEM: {
+        const auto* item=reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+        if(item && item->CtlType==ODT_BUTTON) {
+            const bool down=(item->itemState&ODS_SELECTED)!=0;
+            const bool disabled=(item->itemState&ODS_DISABLED)!=0;
+            const bool accent=item->CtlID==ID_INSTALL || item->CtlID==ID_AI_CHAT;
+            const COLORREF color=disabled?RGB(51,65,85):(accent?(down?RGB(37,99,235):RGB(59,130,246)):(down?RGB(51,65,85):RGB(30,41,59)));
+            HBRUSH brush=CreateSolidBrush(color); HPEN pen=CreatePen(PS_SOLID,1,color);
+            HGDIOBJ oldBrush=SelectObject(item->hDC,brush), oldPen=SelectObject(item->hDC,pen);
+            RoundRect(item->hDC,item->rcItem.left,item->rcItem.top,item->rcItem.right,item->rcItem.bottom,12,12);
+            SelectObject(item->hDC,oldBrush); SelectObject(item->hDC,oldPen); DeleteObject(brush); DeleteObject(pen);
+            wchar_t label[128]{}; GetWindowTextW(item->hwndItem,label,static_cast<int>(std::size(label)));
+            SetBkMode(item->hDC,TRANSPARENT); SetTextColor(item->hDC,disabled?RGB(148,163,184):RGB(248,250,252));
+            HGDIOBJ oldFont=SelectObject(item->hDC,g_button_font?g_button_font:GetStockObject(DEFAULT_GUI_FONT));
+            RECT textRect=item->rcItem; DrawTextW(item->hDC,label,-1,&textRect,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+            SelectObject(item->hDC,oldFont);
+            if(item->itemState&ODS_FOCUS) DrawFocusRect(item->hDC,&item->rcItem);
+            return TRUE;
+        }
+        break;
+    }
     case WM_ERASEBKGND: { RECT r{}; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); return 1; }
     case WM_CTLCOLORSTATIC: { HDC dc=reinterpret_cast<HDC>(wp); SetBkMode(dc,TRANSPARENT); HWND c=reinterpret_cast<HWND>(lp); SetTextColor(dc,(c==g_title||c==g_section)?C_TEXT:C_MUTED); return reinterpret_cast<INT_PTR>(g_background?g_background:GetSysColorBrush(COLOR_WINDOW)); }
     case WM_CREATE: {
@@ -179,11 +199,10 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         LVCOLUMNW col{}; col.mask=LVCF_TEXT|LVCF_WIDTH; col.pszText=const_cast<wchar_t*>(L"Android package"); col.cx=850; ListView_InsertColumn(g_list,0,&col);
         const wchar_t* labels[]={L"Refresh",L"Install APK",L"Launch selected",L"App details",L"Stop emulator",L"Nemotron AI"};
         const int ids[]={ID_REFRESH,ID_INSTALL,ID_LAUNCH,ID_INFO,ID_STOP,ID_AI_CHAT};
-        for(int i=0;i<6;++i) { g_buttons[i]=CreateWindowW(L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,24+i*130,550,120,42,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),nullptr,nullptr); SendMessageW(g_buttons[i],WM_SETFONT,reinterpret_cast<WPARAM>(g_button_font),TRUE); }
+        for(int i=0;i<6;++i) { g_buttons[i]=CreateWindowW(L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|BS_OWNERDRAW,24+i*130,550,120,42,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),nullptr,nullptr); SendMessageW(g_buttons[i],WM_SETFONT,reinterpret_cast<WPARAM>(g_button_font),TRUE); }
         g_status=CreateWindowW(L"STATIC",L"Connecting to Android emulator…",WS_CHILD|WS_VISIBLE,24,600,900,34,hwnd,nullptr,nullptr,nullptr);
         SendMessageW(g_title,WM_SETFONT,reinterpret_cast<WPARAM>(g_heading_font),TRUE);
         for(HWND c:{g_subtitle,g_section,g_status}) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(g_font),TRUE);
-        SetWindowTheme(g_list,L"Explorer",nullptr);
         layout_controls(hwnd); refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
