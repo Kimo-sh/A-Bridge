@@ -1,5 +1,6 @@
 #include "abridge/workspace_guard.h"
 #include <atomic>
+#include <algorithm>
 #include <fstream>
 #include <system_error>
 #ifdef _WIN32
@@ -11,7 +12,7 @@ namespace fs = std::filesystem;
 namespace {
 bool equal_component(const fs::path& a, const fs::path& b) {
 #ifdef _WIN32
-    return _wcsicmp(a.c_str(), b.c_str()) == 0;
+    return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
 #else
     return a == b;
 #endif
@@ -55,10 +56,11 @@ bool WorkspaceGuard::resolve(const fs::path& relative, fs::path& resolved, std::
             error="Path traversal and drive-qualified paths are not allowed."; return false;
         }
     }
+    const auto requested = root_ / relative;
+    if(has_symlink_component(root_,requested,error)) return false;
     std::error_code ec;
-    const auto candidate=fs::weakly_canonical(root_/relative,ec);
+    const auto candidate=fs::weakly_canonical(requested,ec);
     if(ec || !contained_by(root_,candidate)) { error="Resolved path is outside the selected workspace."; return false; }
-    if(has_symlink_component(root_,candidate,error)) return false;
     resolved=candidate; return true;
 }
 bool WorkspaceGuard::read_text(const fs::path& relative,std::string& contents,std::string& error,std::size_t max_bytes) const {
@@ -84,21 +86,44 @@ bool WorkspaceGuard::write_text(const fs::path& relative,const std::string& cont
     }
     if(exists && !fs::is_regular_file(target,ec)) { error="Only regular files may be replaced."; return false; }
     static std::atomic<unsigned long> sequence{0};
-    fs::path temporary=target; temporary += ".wizky-tmp-"+std::to_string(sequence.fetch_add(1));
-    {
-        std::ofstream output(temporary,std::ios::binary|std::ios::trunc);
-        if(!output) { error="Cannot create temporary workspace file."; return false; }
-        output.write(contents.data(),static_cast<std::streamsize>(contents.size())); output.flush();
-        if(!output) { output.close(); fs::remove(temporary,ec); error="Could not write the complete temporary file."; return false; }
-    }
 #ifdef _WIN32
+    fs::path temporary;
+    HANDLE file = INVALID_HANDLE_VALUE;
+    for (int attempt=0; attempt<16 && file==INVALID_HANDLE_VALUE; ++attempt) {
+        temporary=target;
+        temporary += ".wizky-tmp-"+std::to_string(GetCurrentProcessId())+"-"+
+                     std::to_string(sequence.fetch_add(1));
+        file=CreateFileW(temporary.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,
+                         FILE_ATTRIBUTE_TEMPORARY,nullptr);
+        if(file==INVALID_HANDLE_VALUE && GetLastError()!=ERROR_FILE_EXISTS &&
+           GetLastError()!=ERROR_ALREADY_EXISTS) break;
+    }
+    if(file==INVALID_HANDLE_VALUE) { error="Cannot safely create a unique temporary workspace file."; return false; }
+    std::size_t offset=0;
+    bool write_ok=true;
+    while(offset<contents.size()) {
+        const DWORD chunk=static_cast<DWORD>((std::min)(contents.size()-offset,
+                                      static_cast<std::size_t>(0x7ffff000)));
+        DWORD written=0;
+        if(!WriteFile(file,contents.data()+offset,chunk,&written,nullptr) || written!=chunk) {
+            write_ok=false; break;
+        }
+        offset+=written;
+    }
+    if(write_ok && !FlushFileBuffers(file)) write_ok=false;
+    CloseHandle(file);
+    if(!write_ok) {
+        fs::remove(temporary,ec);
+        error="Could not write the complete temporary workspace file.";
+        return false;
+    }
     const DWORD flags=MOVEFILE_WRITE_THROUGH|(allow_overwrite?MOVEFILE_REPLACE_EXISTING:0);
     if(!MoveFileExW(temporary.c_str(),target.c_str(),flags)) {
         fs::remove(temporary,ec); error="Could not atomically publish the workspace file."; return false;
     }
 #else
-    fs::rename(temporary,target,ec);
-    if(ec) { fs::remove(temporary,ec); error="Could not publish the workspace file."; return false; }
+    error="Workspace file writes are currently supported only on Windows.";
+    return false;
 #endif
     error.clear(); return true;
 }
