@@ -8,13 +8,19 @@ namespace {
 
 std::filesystem::path environment_path(const char* name) {
     const char* value = std::getenv(name);
-    if (value == nullptr || *value == '\0') return {};
+    if (value == nullptr || *value == '\\0') return {};
     return std::filesystem::path(value);
 }
 
 bool is_regular_file_checked(const std::filesystem::path& path) {
     std::error_code error;
     return std::filesystem::is_regular_file(path, error) && !error;
+}
+
+bool looks_like_sdk(const std::filesystem::path& root) {
+    return !root.empty() &&
+        (is_regular_file_checked(root / "platform-tools" / "adb.exe") ||
+         is_regular_file_checked(root / "emulator" / "emulator.exe"));
 }
 
 } // namespace
@@ -33,10 +39,28 @@ AndroidEmulatorDiscovery discover_android_emulator(
             result.sdk_root = environment_path("ANDROID_HOME");
             if (!result.sdk_root.empty()) result.sdk_root_source = "ANDROID_HOME";
         }
+
+        // Android Studio's standard Windows SDK installation location.
+        // This avoids requiring users to configure environment variables manually.
+        if (result.sdk_root.empty()) {
+            const auto local_app_data = environment_path("LOCALAPPDATA");
+            const auto user_profile = environment_path("USERPROFILE");
+            const auto candidates = {
+                local_app_data.empty() ? std::filesystem::path{} : local_app_data / "Android" / "Sdk",
+                user_profile.empty() ? std::filesystem::path{} : user_profile / "AppData" / "Local" / "Android" / "Sdk"
+            };
+            for (const auto& candidate : candidates) {
+                if (looks_like_sdk(candidate)) {
+                    result.sdk_root = candidate;
+                    result.sdk_root_source = "Windows default Android Studio SDK location";
+                    break;
+                }
+            }
+        }
     }
 
     if (result.sdk_root.empty()) {
-        result.detail = "Android SDK root is not configured; set ANDROID_SDK_ROOT or pass an explicit path.";
+        result.detail = "Android SDK was not found. Install Android SDK Platform-Tools and Android Emulator, or set ANDROID_SDK_ROOT.";
         return result;
     }
 
@@ -53,9 +77,9 @@ AndroidEmulatorDiscovery discover_android_emulator(
     } else if (!result.emulator_found && !result.adb_found) {
         result.detail = "The configured SDK root contains neither emulator/emulator.exe nor platform-tools/adb.exe.";
     } else if (!result.emulator_found) {
-        result.detail = "ADB was found, but emulator/emulator.exe is missing.";
+        result.detail = "ADB was found, but emulator/emulator.exe is missing. Install Android Emulator from SDK Manager.";
     } else {
-        result.detail = "The emulator was found, but platform-tools/adb.exe is missing.";
+        result.detail = "The emulator was found, but platform-tools/adb.exe is missing. Install Android SDK Platform-Tools from SDK Manager.";
     }
     return result;
 }
