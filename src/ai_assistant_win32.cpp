@@ -19,7 +19,7 @@
 
 namespace {
 constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
-constexpr UINT WM_CHAT_DONE=WM_APP+20;
+constexpr UINT WM_CHAT_DONE=WM_APP+20;\nconstexpr UINT WM_CHAT_STREAM=WM_APP+21;
 struct ChatResult { std::string text; bool ok=false; };
 struct Message { std::string role, content; };
 struct AgentToolCommand { std::string name, argument; };
@@ -119,7 +119,7 @@ std::string build_request() {
         ++count;
     }
     std::ostringstream body;
-    body << "{\"model\":\"nvidia/nemotron-3-ultra-550b-a55b\",\"stream\":false,"
+    body << "{\"model\":\"nvidia/nemotron-3-ultra-550b-a55b\",\"stream\":true,
          << "\"temperature\":0.15,\"max_tokens\":2000,\"messages\":["
          << "{\"role\":\"system\",\"content\":\"" << json_escape(selected_mode_prompt()) << "\"}";
     for(size_t i=first;i<g_history.size();++i) {
@@ -130,9 +130,9 @@ std::string build_request() {
     body << "]}";
     return body.str();
 }
-ChatResult call_nvidia(const std::string& key,const std::string& body) {
+ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body) {
     ChatResult result;
-    HINTERNET session=WinHttpOpen(L"Wizky Nemotron Assistant/0.1",
+    HINTERNET session=WinHttpOpen(L"Wizky Nemotron Assistant/0.2",
         WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
     if(!session) { result.text="WinHTTP initialization failed."; return result; }
     WinHttpSetTimeouts(session,10000,10000,20000,90000);
@@ -142,47 +142,57 @@ ChatResult call_nvidia(const std::string& key,const std::string& body) {
     if(!request) { result.text="Could not open NVIDIA HTTPS endpoint."; if(connect)WinHttpCloseHandle(connect); WinHttpCloseHandle(session); return result; }
     std::wstring auth=L"Authorization: Bearer ";
     auth+=std::wstring(key.begin(),key.end());
-    auth+=L"\r\nContent-Type: application/json\r\nAccept: application/json\r\n";
+    auth+=L"\r\nContent-Type: application/json\r\nAccept: text/event-stream\r\n";
     BOOL sent=WinHttpSendRequest(request,auth.c_str(),(DWORD)-1,
         (LPVOID)body.data(),(DWORD)body.size(),(DWORD)body.size(),0);
     BOOL received=sent && WinHttpReceiveResponse(request,nullptr);
     DWORD status=0, status_size=sizeof(status);
     if(received) WinHttpQueryHeaders(request,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
         WINHTTP_HEADER_NAME_BY_INDEX,&status,&status_size,WINHTTP_NO_HEADER_INDEX);
-    std::string response;
-    if(received && status>=200 && status<300) {
-        constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
-        DWORD available=0;
-        bool read_ok=true;
-        for(;;) {
-            if(!WinHttpQueryDataAvailable(request,&available)) {
-                read_ok=false;
-                break;
-            }
-            if(available==0) break;
-            if(response.size()+static_cast<size_t>(available)>kMaxResponseBytes) {
-                read_ok=false;
-                result.text="NVIDIA response exceeded Wizky's 2 MiB safety limit.";
-                break;
-            }
-            std::vector<char> buf(available);
-            DWORD read=0;
-            if(!WinHttpReadData(request,buf.data(),available,&read) || read==0) {
-                read_ok=false;
-                break;
-            }
-            response.append(buf.data(),read);
-        }
-        if(read_ok) {
-            result.ok=extract_content(response,result.text);
-            if(!result.ok) result.text="NVIDIA returned an unexpected response. Check model access and API limits.";
-        } else if(result.text.empty()) {
-            result.text="Could not read the complete NVIDIA response. Please retry.";
-        }
-    } else {
+    if(!received || status<200 || status>=300) {
         result.text=received ? ("NVIDIA API returned HTTP "+std::to_string(status)+". Check API key, model access, or quota.")
                              : "Network request failed. Check your internet connection.";
+        WinHttpCloseHandle(request); WinHttpCloseHandle(connect); WinHttpCloseHandle(session);
+        return result;
     }
+    constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
+    std::string pending, event_data;
+    size_t total=0;
+    bool read_ok=true, done=false;
+    DWORD available=0;
+    while(!done) {
+        if(!WinHttpQueryDataAvailable(request,&available)) { read_ok=false; break; }
+        if(available==0) break;
+        if(total+static_cast<size_t>(available)>kMaxResponseBytes) {
+            read_ok=false; result.text="NVIDIA stream exceeded Wizky's 2 MiB safety limit."; break;
+        }
+        std::vector<char> buf(available);
+        DWORD read=0;
+        if(!WinHttpReadData(request,buf.data(),available,&read) || read==0) { read_ok=false; break; }
+        total+=read;
+        pending.append(buf.data(),read);
+        size_t line_end=0;
+        while((line_end=pending.find('\n'))!=std::string::npos) {
+            std::string line=pending.substr(0,line_end);
+            pending.erase(0,line_end+1);
+            if(!line.empty() && line.back()=='\r') line.pop_back();
+            if(line.rfind("data:",0)!=0) continue;
+            std::string data=line.substr(5);
+            if(!data.empty() && data.front()==' ') data.erase(0,1);
+            if(data=="[DONE]") { done=true; break; }
+            std::string delta;
+            if(extract_content(data,delta) && !delta.empty()) {
+                result.text+=delta;
+                auto* chunk=new std::string(std::move(delta));
+                if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
+            }
+        }
+    }
+    if(!read_ok && result.text.empty()) result.text="Could not read the complete NVIDIA stream. Please retry.";
+    else if(!done) {
+        if(result.text.empty()) result.text="NVIDIA stream ended before completion. Please retry.";
+        else result.text+="\n\n[Stream interrupted — response is incomplete; retry before relying on it.]";
+    } else result.ok=true;
     WinHttpCloseHandle(request); WinHttpCloseHandle(connect); WinHttpCloseHandle(session);
     return result;
 }
@@ -304,7 +314,7 @@ void send_message(HWND hwnd) {
     g_chat_busy.store(true);
     const std::string body=build_request(), api_key(key);
     std::thread([hwnd,body,api_key] {
-        auto response=call_nvidia(api_key,body);
+        auto response=call_nvidia(hwnd,api_key,body);
         if(response.ok) {
             AgentToolCommand command;
             if(parse_agent_tool_command(response.text,command)) {
@@ -349,7 +359,7 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(LOWORD(wp)==ID_CHAT_WORKSPACE) { select_workspace(hwnd); return 0; }
         if(LOWORD(wp)==ID_CHAT_ATTACH) { attach_workspace_file(hwnd); return 0; }
         break;
-    case WM_CHAT_DONE: {
+    case WM_CHAT_STREAM: {\n        std::unique_ptr<std::string> chunk((std::string*)lp);\n        append_output(wide_from_utf8(*chunk));\n        return 0;\n    }\n    case WM_CHAT_DONE: {
         std::unique_ptr<ChatResult> result((ChatResult*)lp);
         g_chat_busy.store(false); EnableWindow(g_send,TRUE);
         if(result->ok) {
