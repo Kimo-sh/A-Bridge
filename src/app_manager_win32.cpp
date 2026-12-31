@@ -13,13 +13,13 @@
 #include <exception>
 
 namespace {
-constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005;
+constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006;
 constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
-enum class Operation { Refresh, Install, Launch, Stop };
+enum class Operation { Refresh, Install, Launch, Inspect, Stop };
 struct OperationResult { Operation operation; abridge::RuntimeResult result; };
 HWND g_list=nullptr, g_status=nullptr;
 std::atomic_bool g_worker_active{false};
-HWND g_buttons[4]{};
+HWND g_buttons[5]{};
 std::vector<std::string> g_packages;
 
 std::wstring widen(const std::string& s) {
@@ -126,6 +126,16 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
         status("Installed third-party apps: "+std::to_string(g_packages.size())+". Exactly one online emulator is required.");
         return;
     }
+    if(operation==Operation::Inspect) {
+        if(!result.success) { status("Details failed: "+result.code+" — "+result.message); return; }
+        std::string details=result.message;
+        constexpr std::size_t max_dialog_bytes=12000;
+        if(details.size()>max_dialog_bytes) details.resize(max_dialog_bytes),details+="\n\n[Output truncated by Wizky.]";
+        const auto text=widen(details);
+        MessageBoxW(hwnd,text.c_str(),L"Wizky — Android package details",MB_OK|MB_ICONINFORMATION);
+        status("Package details retrieved successfully.");
+        return;
+    }
     const char* action=operation==Operation::Install?"Install":operation==Operation::Launch?"Launch":"Stop";
     status(std::string(action)+": "+(result.success?"success — ":"failed — ")+result.code+" "+result.message);
     if(operation==Operation::Install && result.success) refresh_async(hwnd);
@@ -141,7 +151,8 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         g_buttons[0]=CreateWindowW(L"BUTTON",L"Refresh",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,12,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_REFRESH)),nullptr,nullptr);
         g_buttons[1]=CreateWindowW(L"BUTTON",L"Install APK",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,125,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INSTALL)),nullptr,nullptr);
         g_buttons[2]=CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LAUNCH)),nullptr,nullptr);
-        g_buttons[3]=CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
+        g_buttons[3]=CreateWindowW(L"BUTTON",L"App details",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INFO)),nullptr,nullptr);
+        g_buttons[4]=CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,489,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
         g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
         refresh_async(hwnd); return 0;
     }
@@ -154,6 +165,14 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             run_async(hwnd,Operation::Launch,[pkg] {
                 abridge::AdbGuestRuntimeBackend backend;
                 return backend.launch_app(pkg);
+            });
+            return 0;
+        }
+        case ID_INFO: {
+            const auto pkg=selected(); if(pkg.empty()) { status("Select an application first."); return 0; }
+            run_async(hwnd,Operation::Inspect,[pkg] {
+                abridge::AdbGuestRuntimeBackend backend;
+                return backend.app_info(pkg);
             });
             return 0;
         }
