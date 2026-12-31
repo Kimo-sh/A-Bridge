@@ -9,6 +9,7 @@
 #include <memory>
 #include <iterator>
 #include <sstream>
+#include <utility>
 #include <filesystem>
 #include <shlobj.h>
 #include <objbase.h>
@@ -185,7 +186,7 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
                 result.text+=delta;
                 if(!display_allowed) {
                     withheld+=delta;
-                    const size_t compare=std::min(withheld.size(),tool_prefix.size());
+                    const size_t compare=withheld.size()<tool_prefix.size()?withheld.size():tool_prefix.size();
                     const bool could_be_tool=withheld.compare(0,compare,tool_prefix,0,compare)==0;
                     if(!could_be_tool) {
                         display_allowed=true;
