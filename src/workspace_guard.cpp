@@ -50,7 +50,7 @@ bool WorkspaceGuard::set_root(const fs::path& root, std::string& error) {
     const auto canonical=fs::canonical(root,ec);
     if(ec || !fs::is_directory(canonical,ec) || ec) { error="Choose an existing workspace directory."; return false; }
 #ifdef _WIN32
-    if(canonical.native().rfind(L"\\\\",0)==0 || GetDriveTypeW(canonical.c_str())==DRIVE_REMOTE) {
+    if(canonical.native().rfind(L"\\\\",0)==0 || GetDriveTypeW(canonical.root_path().c_str())==DRIVE_REMOTE) {
         error="Network and UNC workspaces are not allowed.";
         return false;
     }
