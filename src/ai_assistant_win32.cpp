@@ -20,7 +20,9 @@
 
 namespace {
 constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
-constexpr UINT WM_CHAT_DONE=WM_APP+20;\nconstexpr UINT WM_CHAT_STREAM=WM_APP+21;
+constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
+constexpr UINT WM_CHAT_DONE=WM_APP+20;
+constexpr UINT WM_CHAT_STREAM=WM_APP+21;
 struct ChatResult { std::string text; bool ok=false; };
 struct Message { std::string role, content; };
 struct AgentToolCommand { std::string name, argument; };
@@ -120,8 +122,8 @@ std::string build_request() {
         ++count;
     }
     std::ostringstream body;
-    body << "{\"model\":\"nvidia/nemotron-3-ultra-550b-a55b\",\"stream\":true,
-         << "\"temperature\":0.15,\"max_tokens\":2000,\"messages\":["
+    body << "{\\\"model\\\":\\\"nvidia/nemotron-3-ultra-550b-a55b\\\",\\\"stream\\\":true,"
+         << "\\\"temperature\\\":0.15,\\\"max_tokens\\\":2000,\\\"messages\\\":[";
          << "{\"role\":\"system\",\"content\":\"" << json_escape(selected_mode_prompt()) << "\"}";
     for(size_t i=first;i<g_history.size();++i) {
         const auto& message=g_history[i];
