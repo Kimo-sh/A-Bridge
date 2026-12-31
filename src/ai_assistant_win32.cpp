@@ -8,15 +8,19 @@
 #include <memory>
 #include <iterator>
 #include <sstream>
+#include <filesystem>
+#include <shlobj.h>
+#include "abridge/workspace_guard.h"
 
 #pragma comment(lib, "winhttp.lib")
 
 namespace {
-constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104;
+constexpr int ID_CHAT_INPUT=2101, ID_CHAT_SEND=2102, ID_CHAT_OUTPUT=2103, ID_CHAT_MODE=2104, ID_CHAT_WORKSPACE=2105, ID_CHAT_ATTACH=2106;
 constexpr UINT WM_CHAT_DONE=WM_APP+20;
 struct ChatResult { std::string text; bool ok=false; };
 struct Message { std::string role, content; };
-HWND g_chat=nullptr, g_input=nullptr, g_output=nullptr, g_send=nullptr, g_chat_status=nullptr, g_mode=nullptr;
+HWND g_chat=nullptr, g_input=nullptr, g_output=nullptr, g_send=nullptr, g_chat_status=nullptr, g_mode=nullptr, g_workspace_button=nullptr, g_attach_button=nullptr;
+wizky::agent::WorkspaceGuard g_workspace;
 std::atomic_bool g_chat_busy{false};
 std::vector<Message> g_history;
 
