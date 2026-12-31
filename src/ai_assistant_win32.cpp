@@ -10,6 +10,7 @@
 #include <sstream>
 #include <filesystem>
 #include <shlobj.h>
+#include <objbase.h>
 #include "abridge/workspace_guard.h"
 
 #pragma comment(lib, "winhttp.lib")
