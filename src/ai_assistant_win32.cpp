@@ -123,7 +123,7 @@ std::string build_request() {
     }
     std::ostringstream body;
     body << "{\"model\":\"nvidia/nemotron-3-ultra-550b-a55b\",\"stream\":true,"
-         << "\"temperature\":0.15,\"max_tokens\":2000,\"messages\":[";
+         << "\"temperature\":0.15,\"max_tokens\":2000,\"messages\":["
          << "{\"role\":\"system\",\"content\":\"" << json_escape(selected_mode_prompt()) << "\"}";
     for(size_t i=first;i<g_history.size();++i) {
         const auto& message=g_history[i];
@@ -381,6 +381,7 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         append_output(wide_from_utf8(*chunk));
         return 0;
     }
+    case WM_CHAT_DONE: {
         std::unique_ptr<ChatResult> result((ChatResult*)lp);
         g_chat_busy.store(false); EnableWindow(g_send,TRUE);
         if(result->ok) {
