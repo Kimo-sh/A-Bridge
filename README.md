@@ -196,7 +196,7 @@ wizky.exe --app-info com.example.sample --json
 
 ## Nemotron local developer agent — planned security model
 
-The security boundary and implementation milestones for controlled local coding access are documented in [docs/NEMOTRON_LOCAL_AGENT_SECURITY.md](docs/NEMOTRON_LOCAL_AGENT_SECURITY.md). The local worker is not implemented yet; the current assistant cannot access local files or execute commands.
+The security boundary and implementation milestones for controlled local coding access are documented in [docs/NEMOTRON_LOCAL_AGENT_SECURITY.md](docs/NEMOTRON_LOCAL_AGENT_SECURITY.md). A first Windows workspace-guard library now provides bounded file listing/read/write with path traversal and reparse-point checks, plus CI tests. It is not yet connected to the chat UI or exposed to Nemotron; the current assistant still cannot access local files or execute commands.
 
 ## NVIDIA Nemotron AI Engineering Assistant (experimental)
 
