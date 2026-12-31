@@ -96,13 +96,13 @@ bool extract_content(const std::string& json,std::string& out) {
     // Do not assume the provider always emits the compact spelling.
     size_t p=0;
     bool found=false;
-    while((p=json.find("\\"content\\",p))!=std::string::npos) {
+    while((p=json.find("\"content\"",p))!=std::string::npos) {
         size_t value=p+9;
-        while(value<json.size() && (json[value]==' ' || json[value]=='\\t' ||
-              json[value]=='\\r' || json[value]=='\\n')) ++value;
+        while(value<json.size() && (json[value]==' ' || json[value]=='\t' ||
+              json[value]=='\r' || json[value]=='\n')) ++value;
         if(value>=json.size() || json[value++]!=':') { p+=9; continue; }
-        while(value<json.size() && (json[value]==' ' || json[value]=='\\t' ||
-              json[value]=='\\r' || json[value]=='\\n')) ++value;
+        while(value<json.size() && (json[value]==' ' || json[value]=='\t' ||
+              json[value]=='\r' || json[value]=='\n')) ++value;
         if(value<json.size() && json[value]=='"') {
             p=value+1;
             found=true;
