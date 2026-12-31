@@ -114,7 +114,7 @@ std::string wide_to_utf8(const std::wstring& value) {
     if(value.empty()) return {};
     const int n=WideCharToMultiByte(CP_UTF8,0,value.data(),static_cast<int>(value.size()),nullptr,0,nullptr,nullptr);
     if(n<=0) return {};
-    std::string out(static_cast<std::size_t>(n),'\\0');
+    std::string out(static_cast<std::size_t>(n),'\0');
     if(WideCharToMultiByte(CP_UTF8,0,value.data(),static_cast<int>(value.size()),out.data(),n,nullptr,nullptr)<=0) return {};
     return out;
 }
@@ -135,7 +135,7 @@ void install_paths(HWND hwnd,std::vector<std::string> paths) {
         for(const auto& path:paths) {
             const auto result=backend.install_apk(path);
             if(result.success) ++succeeded; else ++failed;
-            aggregate.message += (result.success?"[OK] ":"[FAILED] ")+path+" — "+result.code+" "+result.message+"\\n";
+            aggregate.message += (result.success?"[OK] ":"[FAILED] ")+path+" — "+result.code+" "+result.message+"\n";
         }
         aggregate.success=failed==0;
         aggregate.code="install_batch";
@@ -154,12 +154,12 @@ void install(HWND hwnd) {
     const wchar_t* cursor=path;
     const std::wstring first(cursor);
     cursor+=first.size()+1;
-    if(*cursor==L'\\0') {
+    if(*cursor==L'\0') {
         if(is_apk_path(first)) paths.push_back(wide_to_utf8(first));
     } else {
         const std::wstring directory=first;
         while(*cursor) {
-            std::wstring full=directory+L"\\\\"+cursor;
+            std::wstring full=directory+L"\\"+cursor;
             if(is_apk_path(full)) paths.push_back(wide_to_utf8(full));
             cursor+=wcslen(cursor)+1;
         }
@@ -172,7 +172,7 @@ void handle_drop_files(HWND hwnd,HDROP drop) {
     for(UINT i=0;i<count && i<20;++i) {
         const UINT length=DragQueryFileW(drop,i,nullptr,0);
         if(length==0 || length>=32768) continue;
-        std::wstring path(static_cast<std::size_t>(length)+1,L'\\0');
+        std::wstring path(static_cast<std::size_t>(length)+1,L'\0');
         if(DragQueryFileW(drop,i,path.data(),length+1)==0) continue;
         path.resize(length);
         if(is_apk_path(path)) {
