@@ -6,6 +6,7 @@
 #include <thread>
 #include <atomic>
 #include <memory>
+#include <iterator>
 #include <sstream>
 
 #pragma comment(lib, "winhttp.lib")
