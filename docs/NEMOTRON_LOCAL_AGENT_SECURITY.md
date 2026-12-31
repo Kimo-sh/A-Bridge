@@ -49,9 +49,9 @@ Arguments are passed as arrays to fixed executables; no command string is concat
 ## Implementation milestones
 
 - [x] Hosted Nemotron Developer and Troubleshooting prompt modes.
-- [ ] Workspace picker and canonical workspace boundary.
+- [ ] Workspace picker and user-visible canonical workspace confirmation.
 - [ ] Local worker process with typed file and process operations.
-- [ ] Path guard, secret redaction, command allowlist, timeouts, and audit log.
+- [x] Initial workspace path guard and bounded text-file read/write/list API (compiled into the Windows Manager; not yet exposed to the model).\n- [ ] Secret redaction, command allowlist, timeouts, and audit log.
 - [ ] Snapshot/rollback and reviewable patch application.
 - [ ] Build/CTest integration and local Windows 10 x64 verification.
 - [ ] ADB diagnostics restricted to the selected emulator.
