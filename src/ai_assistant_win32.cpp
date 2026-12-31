@@ -332,7 +332,8 @@ void send_message(HWND hwnd) {
     SetWindowTextW(g_chat_status,L"Contacting NVIDIA Nemotron...");
     EnableWindow(g_send,FALSE);
     g_chat_busy.store(true);
-    const std::string body=build_request(), api_key(key);
+    std::string body=build_request();
+    const std::string api_key(key);
     std::thread([hwnd,body,api_key]() mutable {
         auto response=call_nvidia(hwnd,api_key,body);
         // Nemotron may request a bounded sequence of registered tools. Tool output is
