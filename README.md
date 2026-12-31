@@ -194,6 +194,10 @@ wizky.exe --app-info com.example.sample --json
 يرجع الأمر `--app-info` رمز `package_not_found` عندما يصرّح Android بأن الحزمة غير مثبتة، بدلاً من عرض رسالة النظام على أنها تفاصيل ناجحة.
 
 
+## Nemotron local developer agent — planned security model
+
+The security boundary and implementation milestones for controlled local coding access are documented in [docs/NEMOTRON_LOCAL_AGENT_SECURITY.md](docs/NEMOTRON_LOCAL_AGENT_SECURITY.md). The local worker is not implemented yet; the current assistant cannot access local files or execute commands.
+
 ## NVIDIA Nemotron AI Engineering Assistant (experimental)
 
 Wizky Manager includes an optional AI window connected to NVIDIA's hosted
