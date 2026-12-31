@@ -56,7 +56,7 @@ if(WIN32)
     target_compile_options(wizky_agent_workspace PRIVATE /W4 /permissive-)
 
     add_executable(wizky_manager WIN32 src/app_manager_win32.cpp src/ai_assistant_win32.cpp)
-    target_link_libraries(wizky_manager PRIVATE abridge_core wizky_agent_workspace comctl32 comdlg32 winhttp)
+    target_link_libraries(wizky_manager PRIVATE abridge_core wizky_agent_workspace comctl32 comdlg32 shell32 ole32 winhttp)
     if(MSVC)
         target_compile_options(wizky_manager PRIVATE /W4 /permissive-)
     endif()
