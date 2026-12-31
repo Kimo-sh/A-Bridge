@@ -3,6 +3,7 @@
 #include <commctrl.h>
 #include <commdlg.h>
 #include "abridge/adb_guest_runtime.h"
+#include "abridge/ai_assistant_win32.h"
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -13,13 +14,13 @@
 #include <exception>
 
 namespace {
-constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006;
+constexpr int ID_LIST=1001, ID_REFRESH=1002, ID_INSTALL=1003, ID_LAUNCH=1004, ID_STOP=1005, ID_INFO=1006, ID_AI_CHAT=1007;
 constexpr UINT WM_APP_OPERATION_DONE=WM_APP+1;
 enum class Operation { Refresh, Install, Launch, Inspect, Stop };
 struct OperationResult { Operation operation; abridge::RuntimeResult result; };
 HWND g_list=nullptr, g_status=nullptr;
 std::atomic_bool g_worker_active{false};
-HWND g_buttons[5]{};
+HWND g_buttons[6]{};
 std::vector<std::string> g_packages;
 
 std::wstring widen(const std::string& s) {
@@ -153,12 +154,14 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         g_buttons[2]=CreateWindowW(L"BUTTON",L"Launch selected",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,238,382,130,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_LAUNCH)),nullptr,nullptr);
         g_buttons[3]=CreateWindowW(L"BUTTON",L"App details",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,376,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_INFO)),nullptr,nullptr);
         g_buttons[4]=CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,489,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
+        g_buttons[5]=CreateWindowW(L"BUTTON",L"AI Assistant",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,615,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_AI_CHAT)),nullptr,nullptr);
         g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
         refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
         switch(LOWORD(wp)) {
         case ID_REFRESH: refresh_async(hwnd); return 0;
+        case ID_AI_CHAT: show_ai_assistant(hwnd); return 0;
         case ID_INSTALL: install(hwnd); return 0;
         case ID_LAUNCH: {
             const auto pkg=selected(); if(pkg.empty()) { status("Select an application first."); return 0; }
