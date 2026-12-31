@@ -92,10 +92,25 @@ bool parse_json_hex4(const std::string& value,size_t position,unsigned long& cod
     return true;
 }
 bool extract_content(const std::string& json,std::string& out) {
-    const std::string key="\"content\":\"";
-    auto p=json.find(key);
-    if(p==std::string::npos) return false;
-    p+=key.size();
+    // JSON permits insignificant whitespace around the member separator.
+    // Do not assume the provider always emits the compact spelling.
+    size_t p=0;
+    bool found=false;
+    while((p=json.find("\\"content\\",p))!=std::string::npos) {
+        size_t value=p+9;
+        while(value<json.size() && (json[value]==' ' || json[value]=='\\t' ||
+              json[value]=='\\r' || json[value]=='\\n')) ++value;
+        if(value>=json.size() || json[value++]!=':') { p+=9; continue; }
+        while(value<json.size() && (json[value]==' ' || json[value]=='\\t' ||
+              json[value]=='\\r' || json[value]=='\\n')) ++value;
+        if(value<json.size() && json[value]=='"') {
+            p=value+1;
+            found=true;
+            break;
+        }
+        p+=9;
+    }
+    if(!found) return false;
     for(;p<json.size();++p) {
         const unsigned char c=static_cast<unsigned char>(json[p]);
         if(c=='"') return true;
