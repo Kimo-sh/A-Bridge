@@ -23,11 +23,31 @@ std::atomic_bool g_worker_active{false};
 HWND g_buttons[6]{};
 std::vector<std::string> g_packages;
 
+void layout_controls(HWND hwnd) {
+    RECT client{};
+    if(!GetClientRect(hwnd,&client)) return;
+    const int width=client.right-client.left;
+    const int height=client.bottom-client.top;
+    constexpr int margin=12, gap=8, button_height=30, status_height=24;
+    const int button_y=height-margin-status_height-gap-button_height;
+    const int usable=std::max(0,width-2*margin-gap*5);
+    const int button_width=usable/6;
+    if(g_list) MoveWindow(g_list,margin,margin,std::max(100,width-2*margin),
+        std::max(100,button_y-2*margin),TRUE);
+    for(int i=0;i<6;++i) {
+        if(!g_buttons[i]) continue;
+        const int x=margin+i*(button_width+gap);
+        const int w=(i==5)?std::max(80,width-margin-x):button_width;
+        MoveWindow(g_buttons[i],x,button_y,w,button_height,TRUE);
+    }
+    if(g_status) MoveWindow(g_status,margin,height-margin-status_height,
+        std::max(100,width-2*margin),status_height,TRUE);
+}
 std::wstring widen(const std::string& s) {
     if(s.empty()) return {};
     const int n=MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),nullptr,0);
     if(n<=0) return L"(invalid text)";
-    std::wstring out(static_cast<std::size_t>(n),L'\0');
+    std::wstring out(static_cast<std::size_t>(n),L'\\0');
     MultiByteToWideChar(CP_UTF8,0,s.data(),static_cast<int>(s.size()),out.data(),n);
     return out;
 }
@@ -66,7 +86,7 @@ std::vector<std::string> parse_packages(const std::string& output) {
     std::vector<std::string> packages;
     std::size_t p=0;
     while(p<output.size()) {
-        const auto e=output.find_first_of("\r\n",p);
+        const auto e=output.find_first_of("\\r\\n",p);
         const auto line=output.substr(p,e==std::string::npos?e:e-p);
         if(line.rfind("package:",0)==0) {
             const auto name=line.substr(8);
@@ -92,13 +112,13 @@ void refresh_async(HWND hwnd) {
 void install(HWND hwnd) {
     wchar_t path[32768]{};
     OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=hwnd;
-    ofn.lpstrFilter=L"Android package (*.apk)\0*.apk\0All files (*.*)\0*.*\0";
+    ofn.lpstrFilter=L"Android package (*.apk)\\0*.apk\\0All files (*.*)\\0*.*\\0";
     ofn.lpstrFile=path; ofn.nMaxFile=static_cast<DWORD>(std::size(path));
     ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
     if(!GetOpenFileNameW(&ofn)) return;
     const auto n=WideCharToMultiByte(CP_UTF8,0,path,-1,nullptr,0,nullptr,nullptr);
     if(n<=1) { status("Invalid APK path encoding."); return; }
-    std::string utf8(static_cast<std::size_t>(n),'\0');
+    std::string utf8(static_cast<std::size_t>(n),'\\0');
     WideCharToMultiByte(CP_UTF8,0,path,-1,utf8.data(),n,nullptr,nullptr);
     utf8.resize(static_cast<std::size_t>(n-1));
     run_async(hwnd,Operation::Install,[pathUtf8=std::move(utf8)] {
@@ -131,7 +151,7 @@ void handle_operation(HWND hwnd, OperationResult* payload) {
         if(!result.success) { status("Details failed: "+result.code+" — "+result.message); return; }
         std::string details=result.message;
         constexpr std::size_t max_dialog_bytes=12000;
-        if(details.size()>max_dialog_bytes) details.resize(max_dialog_bytes),details+="\n\n[Output truncated by Wizky.]";
+        if(details.size()>max_dialog_bytes) details.resize(max_dialog_bytes),details+="\\n\\n[Output truncated by Wizky.]";
         const auto text=widen(details);
         MessageBoxW(hwnd,text.c_str(),L"Wizky — Android package details",MB_OK|MB_ICONINFORMATION);
         status("Package details retrieved successfully.");
@@ -156,6 +176,7 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         g_buttons[4]=CreateWindowW(L"BUTTON",L"Stop emulator",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,489,382,120,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_STOP)),nullptr,nullptr);
         g_buttons[5]=CreateWindowW(L"BUTTON",L"AI Assistant",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,615,382,105,30,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_AI_CHAT)),nullptr,nullptr);
         g_status=CreateWindowW(L"STATIC",L"Connect one Android emulator, then press Refresh.",WS_CHILD|WS_VISIBLE,12,420,660,42,hwnd,nullptr,nullptr,nullptr);
+        layout_controls(hwnd);
         refresh_async(hwnd); return 0;
     }
     case WM_COMMAND:
@@ -205,9 +226,14 @@ LRESULT CALLBACK window_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         handle_operation(hwnd,reinterpret_cast<OperationResult*>(lp));
         return 0;
     case WM_SIZE:
-        if(g_list) MoveWindow(g_list,12,12,LOWORD(lp)-24,HIWORD(lp)-85,TRUE);
-        if(g_status) MoveWindow(g_status,12,HIWORD(lp)-38,LOWORD(lp)-24,30,TRUE);
+        layout_controls(hwnd);
         return 0;
+    case WM_GETMINMAXINFO: {
+        auto* limits=reinterpret_cast<MINMAXINFO*>(lp);
+        limits->ptMinTrackSize.x=790;
+        limits->ptMinTrackSize.y=510;
+        return 0;
+    }
     case WM_CLOSE:
         if(g_worker_active.load()) {
             status("Please wait for the current operation to finish before closing.");
