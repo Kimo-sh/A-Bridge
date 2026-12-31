@@ -155,11 +155,11 @@ LRESULT CALLBACK chat_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_CREATE:
         g_output=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"Wizky AI Assistant — NVIDIA Nemotron\r\n",
             WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL,
-            12,12,700,390,hwnd,(HMENU)ID_CHAT_OUTPUT,nullptr,nullptr);
+            12,12,700,390,hwnd,(HMENU)(INT_PTR)ID_CHAT_OUTPUT,nullptr,nullptr);
         g_input=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"",WS_CHILD|WS_VISIBLE|ES_MULTILINE|ES_AUTOVSCROLL,
-            12,412,590,70,hwnd,(HMENU)ID_CHAT_INPUT,nullptr,nullptr);
+            12,412,590,70,hwnd,(HMENU)(INT_PTR)ID_CHAT_INPUT,nullptr,nullptr);
         g_send=CreateWindowW(L"BUTTON",L"Send",WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON,
-            612,412,100,70,hwnd,(HMENU)ID_CHAT_SEND,nullptr,nullptr);
+            612,412,100,70,hwnd,(HMENU)(INT_PTR)ID_CHAT_SEND,nullptr,nullptr);
         g_chat_status=CreateWindowW(L"STATIC",L"API key is read from NVIDIA_API_KEY; it is not saved by Wizky.",
             WS_CHILD|WS_VISIBLE,12,490,700,28,hwnd,nullptr,nullptr,nullptr);
         return 0;
@@ -197,7 +197,7 @@ void show_ai_assistant(HWND owner) {
     if(g_chat && IsWindow(g_chat)) { ShowWindow(g_chat,SW_SHOW); SetForegroundWindow(g_chat); return; }
     const wchar_t cls[]=L"WizkyNemotronAssistant";
     WNDCLASSW wc{}; wc.lpfnWndProc=chat_proc; wc.hInstance=GetModuleHandleW(nullptr);
-    wc.lpszClassName=cls; wc.hCursor=LoadCursorW(nullptr,IDC_IBEAM);
+    wc.lpszClassName=cls; wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32513));
     wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
     RegisterClassW(&wc);
     g_chat=CreateWindowExW(0,cls,L"Wizky — AI Assistant (Nemotron)",
