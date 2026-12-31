@@ -164,6 +164,8 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
     bool read_ok=true, done=false, display_allowed=false;
     std::string withheld;
     const std::string tool_prefix="WIZKY_TOOL:";
+    DWORD available=0;
+    while(!done) {
         if(!WinHttpQueryDataAvailable(request,&available)) { read_ok=false; break; }
         if(available==0) break;
         if(total+static_cast<size_t>(available)>kMaxResponseBytes) {
