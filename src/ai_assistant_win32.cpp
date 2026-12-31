@@ -219,19 +219,25 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
 bool parse_agent_tool_command(const std::string& text,AgentToolCommand& command) {
     constexpr char tool_prefix[]="WIZKY_TOOL: ";
     constexpr char arg_prefix[]="WIZKY_ARGUMENT: ";
-    if(text.rfind(tool_prefix,0)!=0) return false;
+    if(text.rfind(tool_prefix,0)!=0 || text.size()>512) return false;
     const auto end=text.find('\n');
     if(end==std::string::npos) return false;
     command.name=text.substr(sizeof(tool_prefix)-1,end-(sizeof(tool_prefix)-1));
-    const auto arg=text.find(arg_prefix,end+1);
-    if(arg!=std::string::npos) {
-        const auto start=arg+sizeof(arg_prefix)-1;
-        const auto finish=text.find_first_of("\r\n",start);
-        command.argument=text.substr(start,finish==std::string::npos?finish:finish-start);
-    }
-    return command.name=="adb.list_apps" || command.name=="adb.start_emulator" ||
-           command.name=="adb.stop_emulator" || command.name=="adb.launch_app" ||
-           command.name=="adb.app_info";
+    size_t argument_start=end+1;
+    if(argument_start<text.size() && text[argument_start]=='\r') ++argument_start;
+    if(text.compare(argument_start,sizeof(arg_prefix)-1,arg_prefix)!=0) return false;
+    argument_start+=sizeof(arg_prefix)-1;
+    size_t argument_end=text.size();
+    if(argument_end>argument_start && text[argument_end-1]=='\n') --argument_end;
+    if(argument_end>argument_start && text[argument_end-1]=='\r') --argument_end;
+    if(text.find_first_of("\r\n",argument_start)!=std::string::npos &&
+       text.find_first_of("\r\n",argument_start)<argument_end) return false;
+    command.argument=text.substr(argument_start,argument_end-argument_start);
+    if(command.name=="adb.list_apps" || command.name=="adb.start_emulator" ||
+       command.name=="adb.stop_emulator") return command.argument.empty();
+    if(command.name=="adb.launch_app" || command.name=="adb.app_info")
+        return valid_package_name(command.argument);
+    return false;
 }
 bool valid_package_name(const std::string& value) {
     if(value.empty() || value.size()>255) return false;
@@ -342,7 +348,13 @@ void send_message(HWND hwnd) {
         unsigned tool_calls=0;
         while(response.ok) {
             AgentToolCommand command;
-            if(!parse_agent_tool_command(response.text,command)) break;
+            if(!parse_agent_tool_command(response.text,command)) {
+                // Never expose malformed or unsupported internal tool directives.
+                if(response.text.rfind("WIZKY_TOOL:",0)==0) {
+                    response.text="Wizky rejected an invalid Nemotron tool request. No action was executed. Please retry with a clearer instruction.";
+                }
+                break;
+            }
             if(tool_calls>=kMaxAgentToolCalls) {
                 response.text="Wizky stopped the agent after reaching the four-tool safety limit. Please narrow the request and try again.";
                 break;
