@@ -32,8 +32,11 @@ void layout_controls(HWND hwnd) {
     const int button_y=height-margin-status_height-gap-button_height;
     const int usable=std::max(0,width-2*margin-gap*5);
     const int button_width=usable/6;
-    if(g_list) MoveWindow(g_list,margin,margin,std::max(100,width-2*margin),
-        std::max(100,button_y-2*margin),TRUE);
+    if(g_list) {
+        MoveWindow(g_list,margin,margin,std::max(100,width-2*margin),
+            std::max(100,button_y-2*margin),TRUE);
+        ListView_SetColumnWidth(g_list,0,std::max(200,width-2*margin-24));
+    }
     for(int i=0;i<6;++i) {
         if(!g_buttons[i]) continue;
         const int x=margin+i*(button_width+gap);
