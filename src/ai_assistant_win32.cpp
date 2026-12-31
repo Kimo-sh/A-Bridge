@@ -161,7 +161,7 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
     constexpr size_t kMaxResponseBytes=2u*1024u*1024u;
     std::string pending, event_data;
     size_t total=0;
-    bool read_ok=true, done=false, display_allowed=false;
+    bool read_ok=true, done=false, display_allowed=false, tool_directive=false;
     std::string withheld;
     const std::string tool_prefix="WIZKY_TOOL:";
     DWORD available=0;
@@ -188,7 +188,7 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
             std::string delta;
             if(extract_content(data,delta) && !delta.empty()) {
                 result.text+=delta;
-                if(!display_allowed) {
+                if(!display_allowed && !tool_directive) {
                     withheld+=delta;
                     const size_t compare=withheld.size()<tool_prefix.size()?withheld.size():tool_prefix.size();
                     const bool could_be_tool=withheld.compare(0,compare,tool_prefix,0,compare)==0;
@@ -197,10 +197,11 @@ ChatResult call_nvidia(HWND hwnd,const std::string& key,const std::string& body)
                         auto* chunk=new std::string(std::move(withheld));
                         if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
                     } else if(withheld.size()>=tool_prefix.size()) {
-                        // Tool directives stay hidden until Wizky executes the allowlisted command.
+                        // Keep the complete tool directive private until execution is validated.
+                        tool_directive=true;
                         withheld.clear();
                     }
-                } else {
+                } else if(display_allowed) {
                     auto* chunk=new std::string(std::move(delta));
                     if(!PostMessageW(hwnd,WM_CHAT_STREAM,0,(LPARAM)chunk)) delete chunk;
                 }
