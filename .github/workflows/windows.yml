@@ -18,7 +18,6 @@ jobs:
         run: |
           git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
           & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
-          & "$env:RUNNER_TEMP/vcpkg/vcpkg.exe" install --triplet x64-windows
       - name: Cache vcpkg installed packages
         uses: actions/cache@v4
         with:
@@ -26,6 +25,10 @@ jobs:
           key: vcpkg-windows-x64-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
             vcpkg-windows-x64-
+      - name: Install vcpkg dependencies
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP/vcpkg/vcpkg.exe" install --triplet x64-windows
       - name: Configure
         shell: pwsh
         run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DBUILD_TESTING=ON
